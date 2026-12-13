@@ -620,6 +620,7 @@
     <div class="receive-note" id="receiveNoteBox" style="display:none;"></div>
     <div class="voice-note-player-wrap" id="receiveVoiceNoteWrap" style="display:none;">
       <div class="voice-note-label">A voice message for you</div>
+      <button type="button" class="btn btn-primary" id="playReceiveVoiceNoteBtn" style="margin-top:10px;" hidden>▶ Play note</button>
       <audio id="receiveVoiceNote" controls preload="none"></audio>
     </div>
     <div class="spotify-embed-preview" id="receiveSpotifyEmbed" style="display:none; margin-top:14px;"></div>
@@ -2885,12 +2886,44 @@ function syncVoiceNotePlayer(playerId, blob=state.voiceNoteBlob, remoteUrl=state
   const wrap = player.closest('.voice-note-player-wrap');
   if(wrap) wrap.style.display = source ? 'block' : 'none';
   else player.style.display = source ? 'block' : 'none';
-  if(source && player.src !== new URL(source, window.location.href).href) player.src = source;
+  const playButton = playerId === 'receiveVoiceNote'
+    ? document.getElementById('playReceiveVoiceNoteBtn')
+    : null;
+  if(playButton){
+    playButton.hidden = !source;
+    playButton.textContent = '▶ Play note';
+  }
+  if(source && player.src !== new URL(source, window.location.href).href){
+    player.pause();
+    player.src = source;
+  }
   if(!source && player.hasAttribute('src')){
+    player.pause();
     player.removeAttribute('src');
     player.load();
   }
 }
+
+const receiveVoiceNotePlayer = document.getElementById('receiveVoiceNote');
+const playReceiveVoiceNoteBtn = document.getElementById('playReceiveVoiceNoteBtn');
+playReceiveVoiceNoteBtn.addEventListener('click', async()=>{
+  if(receiveVoiceNotePlayer.paused){
+    try{
+      await receiveVoiceNotePlayer.play();
+    }catch(error){
+      console.error('Could not play the received voice message:', error);
+      showToast('Could not play this voice message. Please try again.', '⚠️');
+    }
+  }else{
+    receiveVoiceNotePlayer.pause();
+  }
+});
+receiveVoiceNotePlayer.addEventListener('play', ()=>{
+  playReceiveVoiceNoteBtn.textContent = '⏸ Pause note';
+});
+receiveVoiceNotePlayer.addEventListener('pause', ()=>{
+  playReceiveVoiceNoteBtn.textContent = '▶ Play note';
+});
 
 function updateVoiceNoteControls(){
   const hasVoiceNote = Boolean(state.voiceNoteBlob || state.voiceNoteUrl);
