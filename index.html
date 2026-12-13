@@ -3199,7 +3199,7 @@ function cloneStageInto(targetId){
 // ---------------------------------------------------------------------
 // Sharing now works by actually SAVING the bouquet to persistent storage
 // under a short random gift ID, and putting only that short ID in the link
-// (?gift=xxxxxxxx). Cramming the whole bouquet into the URL as base64 is
+// (?g=xxxxxxxxxxx). Cramming the whole bouquet into the URL as base64 is
 // what broke sharing before: WhatsApp/Instagram/Snapchat frequently
 // truncate long URLs, unfurl/rewrite them for previews, or drop query
 // strings, so the receiver's copy of the link often arrived with the data
@@ -3208,21 +3208,22 @@ function cloneStageInto(targetId){
 // ---------------------------------------------------------------------
 
 function generateGiftId(){
-  return 'g' + Math.random().toString(36).slice(2,10) + Date.now().toString(36).slice(-4);
+  const alphabet = '0123456789abcdefghijklmnopqrstuvwxyz';
+  const randomValues = new Uint8Array(16);
+  let giftId = '';
+  while(giftId.length < 11){
+    window.crypto.getRandomValues(randomValues);
+    for(const value of randomValues){
+      if(value >= 252) continue;
+      giftId += alphabet[value % alphabet.length];
+      if(giftId.length === 11) break;
+    }
+  }
+  return giftId;
 }
 
 let currentGiftId = null;
 let isSavingGift = false;
-
-function encodeGiftData(payload){
-  const json = JSON.stringify(payload);
-  const bytes = new TextEncoder().encode(json);
-  let binary = '';
-  for(let i=0;i<bytes.length;i+=8192){
-    binary += String.fromCharCode(...bytes.subarray(i,i+8192));
-  }
-  return btoa(binary).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
-}
 
 function decodeGiftData(encoded){
   const base64 = encoded.replace(/-/g,'+').replace(/_/g,'/');
@@ -3244,15 +3245,35 @@ async function saveGiftAndBuildLink(){
     createdAt: Date.now(),
   };
 
-  try{
-    const user = await window.firebaseEnsureAuth();
-    if(!user) throw new Error('Anonymous Firebase authentication did not return a user.');
-  const giftId = currentGiftId || generateGiftId();
-  currentGiftId = giftId;
+  const user = await window.firebaseEnsureAuth();
+  if(!user) throw new Error('Anonymous Firebase authentication did not return a user.');
   payload.ownerUid = user.uid;
 
-  const giftRef = window.firebaseDoc(window.db, "bouquets", giftId);
-  await window.firebaseSetDoc(giftRef, payload);
+  let giftId = currentGiftId;
+  let giftRef;
+  if(giftId){
+    giftRef = window.firebaseDoc(window.db, "bouquets", giftId);
+    await window.firebaseSetDoc(giftRef, payload);
+  }else{
+    for(let attempt=0;attempt<5;attempt++){
+      const candidateId = generateGiftId();
+      const candidateRef = window.firebaseDoc(window.db, "bouquets", candidateId);
+      const created = await window.firebaseRunTransaction(window.db, async transaction=>{
+        const existing = await transaction.get(candidateRef);
+        if(existing.exists()) return false;
+        transaction.set(candidateRef, payload);
+        return true;
+      });
+      if(created){
+        giftId = candidateId;
+        giftRef = candidateRef;
+        currentGiftId = candidateId;
+        break;
+      }
+    }
+    if(!giftRef) throw new Error('Could not allocate a unique gift link. Please try again.');
+  }
+
   if(state.voiceNoteBlob && !state.voiceNoteUrl){
     const voiceStatus = document.getElementById('voiceNoteStatus');
     const uploadProgress = document.getElementById('voiceNoteUploadProgress');
@@ -3274,18 +3295,9 @@ async function saveGiftAndBuildLink(){
     uploadProgress.value = 100;
     uploadProgress.hidden = true;
   }
-  console.log('Saved bouquet gift', giftId, payload);
-
   const url = new URL(window.location.href.split('#')[0].split('?')[0]);
-  url.searchParams.set('gift', giftId);
+  url.searchParams.set('g', giftId);
   return url.toString();
-  }catch(error){
-    if(state.voiceNoteBlob && !state.voiceNoteUrl) throw error;
-    console.warn('Firebase sharing unavailable; using link-contained gift data.', error);
-    const url = new URL(window.location.href.split('#')[0].split('?')[0]);
-    url.searchParams.set('giftData', encodeGiftData(payload));
-    return url.toString();
-  }
 }
 
 function getGiftSaveErrorMessage(error){
@@ -3338,17 +3350,9 @@ async function goToShareScreen(){
   try{
     const link = await saveGiftAndBuildLink();
     linkInput.value = link;
-    if(link.includes('giftData=')){
-      status.textContent = state.voiceNoteUrl
-        ? 'Your bouquet link is ready and includes the voice message.'
-        : state.voiceNoteBlob
-        ? 'Your bouquet link is ready. Voice messages need Firebase Storage, so this link includes the bouquet and card only.'
-        : 'Your bouquet link is ready and includes the bouquet and card.';
-    }else{
-      status.textContent = state.voiceNoteUrl
-        ? 'Your bouquet and voice message are saved. The share link is ready.'
-        : 'Your bouquet is saved. The share link is ready.';
-    }
+    status.textContent = state.voiceNoteUrl
+      ? 'Your bouquet and voice message are saved. The share link is ready.'
+      : 'Your bouquet is saved. The share link is ready.';
     shareButtons.forEach(b=> b.disabled = false);
     copyButton.disabled = false;
     backButton.disabled = false;
@@ -3629,7 +3633,7 @@ async function checkForSharedGift(){
     return true;
   }
 
-  const giftId = params.get('gift');
+  const giftId = params.get('g') || params.get('gift');
   if(!giftId) return false;
 
   console.log('Checking shared gift', giftId);
@@ -3717,6 +3721,7 @@ import { getStorage, ref, uploadBytesResumable, getDownloadURL } from "https://w
 import {
   getFirestore,
   doc,
+  runTransaction,
   setDoc,
   getDoc
 } from "https://www.gstatic.com/firebasejs/12.0.0/firebase-firestore.js";
@@ -3750,6 +3755,7 @@ window.firebaseEnsureAuth = ()=>{
   return firebaseAuthPromise;
 };
 window.firebaseDoc = doc;
+window.firebaseRunTransaction = runTransaction;
 window.firebaseSetDoc = setDoc;
 window.firebaseGetDoc = getDoc;
 window.firebaseUploadVoiceNote = async(blob, giftId, onProgress)=>{
