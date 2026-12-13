@@ -6,6 +6,9 @@
 <title>Blooms & Bows</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,300;0,9..144,500;0,9..144,600;1,9..144,500&family=Quicksand:wght@400;500;600;700&display=swap" rel="stylesheet">
+<script type="importmap">
+{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.172.0/build/three.module.js","three/":"https://cdn.jsdelivr.net/npm/three@0.172.0/"}}
+</script>
 <style>
   :root{
     --cream:#FFF8F1;
@@ -33,21 +36,22 @@
     overflow-x:hidden;
   }
   h1,h2,h3,.display{font-family:'Fraunces', serif;}
-  .screen{ min-height:100vh; width:100%; display:none; flex-direction:column; align-items:center; position:relative; }
+  .screen{ min-height:100vh; width:100%; display:none; flex-direction:column; align-items:center; position:relative; z-index:2; }
   .screen.active{ display:flex; }
   button{font-family:'Quicksand', sans-serif; cursor:pointer; border:none;}
 
   /* ---------- floating petals ambient bg ---------- */
-  .petal-field{ position:fixed; inset:0; pointer-events:none; z-index:0; overflow:hidden; display:none; }
-  .petal{ position:absolute; top:-40px; opacity:0.55; animation:none; font-size:18px; }
-  .petal.sparkle{ font-size:12px; opacity:0.75; animation:none; filter:none; }
+  .petal-field{ position:fixed; inset:0; pointer-events:none; z-index:1; overflow:hidden; }
+  .petal{ position:absolute; top:-8vh; display:block; will-change:transform; animation:fall var(--petal-duration) linear var(--petal-delay) infinite; }
+  .petal-shape{ position:relative; display:block; width:var(--petal-size); height:calc(var(--petal-size) * 1.42); border-radius:85% 0 85% 0; background:linear-gradient(145deg,rgba(255,255,255,.82),var(--petal-color) 44%,rgba(121,87,102,.72)); box-shadow:0 2px 6px rgba(91,58,85,.12); opacity:var(--petal-opacity); animation:swayFloat 3.2s ease-in-out infinite; }
+  .petal-shape::after{ content:''; position:absolute; top:16%; bottom:13%; left:50%; width:1px; background:rgba(255,255,255,.42); transform:rotate(20deg); }
   @keyframes fall{
-    to{ transform:translateY(110vh) rotate(360deg); }
+    0%{ transform:translate3d(0,0,0) rotate(0deg); }
+    100%{ transform:translate3d(var(--petal-drift),116vh,0) rotate(var(--petal-turn)); }
   }
   @keyframes swayFloat{
-    0%{ transform:translate(-1px,0) rotate(-1deg); }
-    50%{ transform:translate(1px,-1px) rotate(1deg); }
-    100%{ transform:translate(-1px,0) rotate(-1deg); }
+    0%,100%{ transform:translateX(-5px) rotate(-16deg); }
+    50%{ transform:translateX(6px) rotate(18deg); }
   }
   @keyframes flowerSway{
     0%,100%{ transform:rotate(-2deg) translateY(0); }
@@ -68,6 +72,22 @@
     50%{ transform:translate3d(0,-8px,0) scale(1); opacity:1; }
     100%{ transform:translate3d(0,-16px,0) scale(0.85); opacity:0; }
   }
+  @keyframes receiverBloom{
+    0%{ transform:translate(-50%,-50%) rotate(var(--stage-rot)) translateZ(calc(var(--preview-depth,0px) - 70px)) scale(0.72); opacity:0; filter:blur(3px); }
+    70%{ transform:translate(-50%,-50%) rotate(var(--stage-rot)) translateZ(calc(var(--preview-depth,0px) + 18px)) scale(1.04); opacity:1; filter:blur(0); }
+    100%{ transform:translate(-50%,-50%) rotate(var(--stage-rot)) translateZ(var(--preview-depth,0px)) scale(1); opacity:1; filter:blur(0); }
+  }
+  @keyframes bouquet3DReveal{
+    0%{ transform:rotateY(var(--preview-yaw,0deg)) rotateX(var(--preview-pitch,0deg)) rotateX(12deg) rotateY(-14deg) translateZ(-45px) scale(0.84); filter:drop-shadow(0 8px 8px rgba(91,58,85,0.08)); }
+    42%{ transform:rotateY(var(--preview-yaw,0deg)) rotateX(var(--preview-pitch,0deg)) rotateX(-5deg) rotateY(8deg) translateZ(35px) scale(1.045); filter:drop-shadow(0 28px 20px rgba(91,58,85,0.2)); }
+    72%{ transform:rotateY(var(--preview-yaw,0deg)) rotateX(var(--preview-pitch,0deg)) rotateX(3deg) rotateY(-4deg) translateZ(12px) scale(1.015); filter:drop-shadow(0 20px 14px rgba(91,58,85,0.15)); }
+    100%{ transform:rotateY(var(--preview-yaw,0deg)) rotateX(var(--preview-pitch,0deg)) translateZ(0) scale(1); filter:drop-shadow(0 0 0 rgba(91,58,85,0)); }
+  }
+  @keyframes giftPetalFall{
+    0%{ transform:translate3d(0,0,0) rotate(0deg); opacity:0.9; }
+    82%{ opacity:0.86; }
+    100%{ transform:translate3d(var(--petal-drift),112vh,0) rotate(var(--petal-turn)); opacity:0; }
+  }
 
   /* ================= LANDING ================= */
   #landing{ justify-content:center; text-align:center; padding:40px 20px; }
@@ -75,8 +95,8 @@
   .logo-mark{ font-size:64px; display:inline-block; animation:sway 3.5s ease-in-out infinite; filter:drop-shadow(0 6px 10px rgba(194,92,116,0.35)); }
   @keyframes sway{ 0%,100%{transform:rotate(-8deg);} 50%{transform:rotate(8deg);} }
   @keyframes giftReveal{
-    0%{ opacity:0; transform:scale(0.93) translateY(16px); }
-    100%{ opacity:1; transform:scale(1) translateY(0); }
+    0%{ opacity:0; transform:perspective(900px) rotateX(8deg) scale(0.93) translateY(16px); }
+    100%{ opacity:1; transform:perspective(900px) rotateX(0) scale(1) translateY(0); }
   }
   .gift-reveal{ animation: giftReveal .7s cubic-bezier(.34,1.56,.64,1); }
   .site-title{ font-size:clamp(42px,8vw,72px); font-weight:600; color:var(--rose-deep); margin:10px 0 0; letter-spacing:0.5px; }
@@ -144,12 +164,24 @@
   }
   .bouquet-stage-wrap{
     position:relative; width:min(92%, 460px); aspect-ratio:3/4; background:
-      radial-gradient(ellipse at 50% 100%, rgba(107,143,113,0.12), transparent 60%);
+      radial-gradient(ellipse at 50% 100%, rgba(107,143,113,0.17), transparent 56%),
+      radial-gradient(ellipse at 52% 38%, rgba(255,255,255,0.97), rgba(255,248,241,0.82) 62%, rgba(241,226,218,0.58));
     border-radius:28px;
     overflow:hidden;
     box-shadow:0 22px 60px rgba(107,143,113,0.14);
   }
   #bouquetStage{ width:100%; height:100%; position:relative; user-select:none; }
+  .bouquet-3d-canvas{ position:absolute; inset:0; width:100%; height:100%; display:block; z-index:12; touch-action:none; }
+  .three-ready .stage-item,
+  .three-ready .stage-stem-layer,
+  .three-ready .stage-wrapper-layer,
+  .three-ready .stage-wrapper-overlap-layer,
+  .three-ready .stage-bow-layer,
+  .three-ready .stage-card-layer{ display:none !important; }
+  .bouquet-3d-controls{ position:absolute; top:12px; right:12px; z-index:20; display:flex; gap:6px; padding:6px; border:1px solid rgba(255,255,255,0.8); border-radius:22px; background:rgba(255,255,255,0.76); box-shadow:0 6px 20px rgba(91,58,85,0.12); backdrop-filter:blur(10px); }
+  .bouquet-3d-controls button{ width:34px; height:34px; border-radius:50%; background:transparent; color:var(--plum); font-size:17px; font-weight:700; display:grid; place-items:center; touch-action:manipulation; }
+  .bouquet-3d-controls button:hover{ background:var(--rose-deep); color:#fff; }
+  .bouquet-3d-status{ position:absolute; z-index:21; left:12px; right:12px; bottom:12px; padding:7px 10px; border-radius:12px; background:rgba(255,255,255,0.88); color:#7a6470; font-size:11px; text-align:center; pointer-events:none; }
   .stage-hint{ text-align:center; color:#a88f97; font-size:13px; margin-top:6px; }
 
   .panel{
@@ -217,12 +249,6 @@
   .stage-item.dragging{ cursor:grabbing; z-index:999 !important; }
   #bouquetStage{ touch-action:none; }
   .stage-sparkles{ pointer-events:none; }
-  @media (max-width:680px){
-    .stage-sparkles{ display:none; }
-    .stage-item .flower-visual{ animation:none !important; }
-    .stage-item.preview .flower-visual{ animation:none !important; }
-    .stage-item .flower-visual::before{ display:none; }
-  }
   #bouquetStage{ touch-action:none; }
   .stage-item, .stage-wrapper-layer, .stage-bow-layer, .stage-card-layer{ will-change:transform, left, top; }
   .stage-bow-layer{ pointer-events:none; }
@@ -307,6 +333,16 @@
     width:100%; padding:10px 12px; border-radius:12px; border:1.5px solid #f0dfe3; font-family:inherit; font-size:14px; margin-bottom:10px;
   }
   .char-count{ font-size:11px; color:#a88f97; text-align:right; margin-top:4px; }
+  .voice-note-editor{ margin-top:14px; padding-top:14px; border-top:1px solid #ead9df; }
+  .voice-note-actions{ display:flex; flex-wrap:wrap; gap:8px; }
+  .voice-note-actions .btn{ flex:1; min-width:110px; padding:10px 12px; font-size:13px; }
+  .voice-note-status{ margin:8px 0 0; color:#7a6470; font-size:12px; line-height:1.45; }
+  .voice-note-upload-progress{ display:block; width:100%; height:8px; margin-top:8px; accent-color:var(--rose-deep); }
+  .voice-note-upload-progress[hidden]{ display:none; }
+  .share-save-status{ min-height:20px; margin:8px 0 0; color:#7a6470; font-size:12px; line-height:1.45; }
+  .voice-note-editor audio, .voice-note-player-wrap audio{ display:block; width:100%; min-width:0; margin-top:10px; }
+  .voice-note-player-wrap{ margin-top:14px; padding:12px 14px; border-radius:14px; background:var(--cream-deep); text-align:left; }
+  .voice-note-label{ color:var(--moss-deep); font-size:13px; font-weight:700; }
 
   /* share screen */
   #shareScreen, #receiveScreen{ justify-content:center; align-items:center; padding:30px 16px; text-align:center; }
@@ -317,6 +353,16 @@
     background:radial-gradient(ellipse at 50% 100%, rgba(107,143,113,0.1), transparent 60%); box-shadow:inset 0 0 0 1px rgba(255,255,255,0.28); }
   .share-preview-stage{ border:1px solid rgba(255,255,255,0.35); }
   .receive-preview-stage{ border:1px solid rgba(191,142,168,0.24); }
+  .preview-360-viewport{ width:100%; perspective:1100px; touch-action:pan-y; cursor:grab; }
+  .preview-360-viewport .share-preview-stage{ margin-bottom:0; transform-style:preserve-3d; transform:rotateY(var(--preview-yaw,0deg)) rotateX(var(--preview-pitch,0deg)); transition:transform .28s ease; }
+  .preview-360-viewport .stage-item{ transform-style:preserve-3d; backface-visibility:visible; }
+  .preview-360-viewport.is-dragging{ cursor:grabbing; }
+  .preview-360-viewport.is-dragging .share-preview-stage{ transition:none; }
+  .preview-rotation-controls{ display:flex; align-items:center; justify-content:center; gap:10px; margin:9px 0 14px; }
+  .preview-rotation-controls button{ width:40px; height:40px; border-radius:50%; background:var(--cream-deep); color:var(--rose-deep); font-size:23px; font-weight:700; display:grid; place-items:center; touch-action:manipulation; }
+  .preview-rotation-controls button:hover{ background:var(--rose-deep); color:#fff; }
+  .preview-angle{ min-width:54px; color:var(--moss-deep); font-size:13px; font-weight:700; font-variant-numeric:tabular-nums; }
+  .preview-rotation-controls button[data-view-action]{ font-size:16px; }
   .share-note-preview{ background:var(--cream-deep); border-radius:14px; padding:14px 16px; font-family:'Fraunces',serif; font-style:italic; color:var(--plum); font-size:14.5px; text-align:left; margin-bottom:16px; line-height:1.5; }
   .share-btns{ display:flex; gap:10px; flex-wrap:wrap; justify-content:center; margin-top:6px; }
   .share-icon-btn{
@@ -331,10 +377,20 @@
   .link-row input{ flex:1; border:none; background:transparent; font-size:12px; padding:6px 8px; color:#7a6470; }
   .copy-btn{ background:var(--rose-deep); color:#fff; padding:9px 16px; border-radius:10px; font-weight:700; font-size:12.5px; }
 
-  #receiveScreen{ background: radial-gradient(circle at 50% 0%, #FDE9E9, var(--cream) 60%); }
-  .receive-card{ background:var(--paper); border-radius:28px; box-shadow:0 25px 60px rgba(91,58,85,0.2); padding:30px; max-width:440px; width:92%; }
+  #receiveScreen{ background: radial-gradient(circle at 50% 0%, rgba(253,233,233,.88), rgba(255,248,241,.76) 60%); }
+  .receive-card{ background:var(--paper); border-radius:28px; box-shadow:0 25px 60px rgba(91,58,85,0.2); padding:30px; max-width:440px; width:92%; perspective:1100px; }
   .from-line{ font-size:14px; color:#8a7681; margin-bottom:10px; }
   .receive-note{ background:var(--cream-deep); border-radius:14px; padding:16px 18px; font-family:'Fraunces',serif; font-style:italic; color:var(--plum); margin-top:16px; font-size:15px; line-height:1.6; }
+  #receivePreviewStage{ perspective:1100px; transform-style:preserve-3d; transform-origin:center 58%; }
+  #receivePreviewStage.receiver-blooming{ animation:bouquet3DReveal 1.5s cubic-bezier(.2,.75,.2,1) both; }
+  #receivePreviewStage .stage-item{ transform-style:preserve-3d; backface-visibility:visible; }
+  #receivePreviewStage.receiver-blooming .stage-item{ animation:receiverBloom .9s cubic-bezier(.2,.8,.25,1) both; animation-delay:var(--reveal-delay,0ms); }
+  .gift-petal-shower{ position:fixed; inset:0; z-index:1200; overflow:hidden; pointer-events:none; }
+  .gift-petal{ position:absolute; top:0; display:block; border-radius:85% 0 85% 0; opacity:0; box-shadow:0 2px 7px rgba(91,58,85,0.2); will-change:transform,opacity; animation:giftPetalFall 5s ease-in both; }
+  @media (prefers-reduced-motion: reduce){
+    .petal{ display:none; }
+    .stage-item .flower-visual,.stage-item .flower-visual svg{ animation:none; }
+  }
 
   /* responsive */
   @media (max-width:900px){
@@ -351,7 +407,6 @@
     .site-title{ font-size:clamp(34px,10vw,48px); }
     .item-grid{ grid-template-columns:repeat(auto-fill, minmax(80px,1fr)); }
     .wrap-grid{ grid-template-columns:repeat(auto-fill, minmax(70px,1fr)); }
-    .theme-options{ flex-direction:column; gap:14px; }
     .builder-body{ min-height:auto; }
     .panel{ max-height:calc(100vh - 160px); }
     .stage-hint{ font-size:13px; max-width:360px; margin:12px auto 0; }
@@ -363,21 +418,19 @@
     }
   }
   @media (prefers-reduced-motion: reduce){
-    .petal, .logo-mark{ animation:none !important; }
+    *, *::before, *::after{
+      animation-duration:0.01ms !important;
+      animation-iteration-count:1 !important;
+      transition-duration:0.01ms !important;
+      scroll-behavior:auto !important;
+    }
   }
 
   .empty-state{ text-align:center; color:#b09aa2; padding:40px 10px; font-size:14px; }
   .stage-empty{
-    position:absolute; inset:0; display:flex; flex-direction:column; align-items:center; justify-content:center; color:#c9b6bd; text-align:center; pointer-events:none;
+    position:absolute; inset:0; z-index:14; display:flex; flex-direction:column; align-items:center; justify-content:center; color:#c9b6bd; text-align:center; pointer-events:none;
   }
   .stage-empty span{ font-size:44px; margin-bottom:8px; }
-  .theme-screen{ justify-content:center; padding:40px 20px; text-align:center; }
-  .theme-options{ display:flex; gap:18px; justify-content:center; flex-wrap:wrap; margin-top:30px; }
-  .theme-card{ width:min(260px,100%); border-radius:24px; padding:28px 22px; background:rgba(255,255,255,0.94); box-shadow:0 18px 30px rgba(91,58,85,0.12); cursor:pointer; transition:transform .25s ease, box-shadow .25s ease; border:2px solid transparent; }
-  .theme-card:hover{ transform:translateY(-4px); box-shadow:0 22px 32px rgba(91,58,85,0.18); }
-  .theme-card.selected{ border-color:var(--rose-deep); }
-  .theme-card h3{ margin:0 0 10px; font-size:22px; color:var(--rose-deep); }
-  .theme-card p{ color:#7a6470; line-height:1.6; margin:0; }
   .spotify-embed{ margin-top:14px; border-radius:18px; overflow:hidden; background:#000; box-shadow:0 12px 22px rgba(0,0,0,0.18); }
   .spotify-embed-preview{ margin-top:10px; }
   .card-note-box .hint-text{ margin-top:10px; font-size:12px; color:#7a6470; }
@@ -398,27 +451,6 @@
   </div>
 </section>
 
-<!-- ============ THEME SELECTION SCREEN ============ -->
-<section class="screen" id="themeScreen">
-  <div class="landing-inner">
-    <span class="logo-mark">💞</span>
-    <h1 class="site-title">Choose your mood</h1>
-    <div class="site-tag">Pick the right vibe before you build</div>
-    <p class="site-sub">Start with a Friendship or Love theme, then design the bouquet as usual.</p>
-    <div class="theme-options">
-      <div class="theme-card" data-theme="friendship">
-        <h3>Friendship</h3>
-        <p>Bright, cheerful blooms made for your best buddy. Add your note and even embed a Spotify song.</p>
-      </div>
-      <div class="theme-card" data-theme="love">
-        <h3>Love</h3>
-        <p>A romantic bouquet filled with warm, tender details. Add a card and share a song to set the mood.</p>
-      </div>
-    </div>
-    <button class="btn btn-ghost" id="themeBackBtn" style="margin-top:32px;">← Back</button>
-  </div>
-</section>
-
 <!-- ============ BUILDER SCREEN ============ -->
 <section class="screen" id="builder">
   <div class="topbar">
@@ -431,7 +463,7 @@
       <div class="step-pill" data-step="card">5 · Card</div>
       <div class="step-pill" data-step="share">6 · Share</div>
     </div>
-    <div class="count-chip" id="flowerCountChip">0 / 30 flowers</div>
+    <div class="count-chip" id="flowerCountChip">0 / 25 flowers</div>
   </div>
 
   <div class="builder-body">
@@ -440,14 +472,20 @@
         <div id="bouquetStage">
           <div class="stage-empty" id="stageEmptyMsg"><span>💐</span>Your bouquet will appear here<br>Tap a flower to add it</div>
         </div>
+        <div class="bouquet-3d-controls" role="group" aria-label="3D bouquet view controls">
+          <button type="button" data-view-action="zoom-in" aria-label="Zoom in" title="Zoom in">+</button>
+          <button type="button" data-view-action="zoom-out" aria-label="Zoom out" title="Zoom out">−</button>
+          <button type="button" data-view-action="reset" aria-label="Reset bouquet view" title="Reset view">⟲</button>
+        </div>
+        <div class="bouquet-3d-status" id="bouquet3DStatus" aria-live="polite">Loading the 3D flower studio…</div>
       </div>
-      <div class="stage-hint" id="stageHint">Tap flowers on the right to add them here. Drag to arrange, use the ➕➖ to resize, ↻ to rotate.</div>
+      <div class="stage-hint" id="stageHint">Choose flowers, then drag to rotate the bouquet. Use two fingers to zoom or inspect it from above and below.</div>
     </div>
 
     <!-- PANEL: FLOWERS -->
     <div class="panel" id="panel-flowers">
       <h2 class="section-title">Choose your flowers 🌸</h2>
-      <p class="section-desc">Pick up to 15 stems total. Tap a flower to add one, tap again to add more of the same.</p>
+      <p class="section-desc">Choose up to 25 flowers, plus up to 15 foliage stems. Tap a flower to add one, tap again to add more of the same.</p>
       <div class="search-row">
         <input type="text" id="flowerSearch" placeholder="Search flowers (e.g. rose, tulip, peony)…">
       </div>
@@ -501,6 +539,17 @@
         <input type="text" id="spotifyLink" placeholder="Spotify song link (optional)" style="margin-top:12px;">
         <div class="hint-text">Paste a Spotify track or playlist URL and it will appear when your gift is opened.</div>
         <div class="spotify-embed-preview" id="spotifyEmbedPreview" style="display:none;"></div>
+        <div class="voice-note-editor">
+          <label for="recordVoiceBtn">Voice message</label>
+          <div class="voice-note-actions">
+            <button type="button" class="btn btn-ghost" id="recordVoiceBtn">🎙️ Record</button>
+            <button type="button" class="btn btn-primary" id="stopVoiceBtn" hidden>Stop</button>
+            <button type="button" class="btn btn-ghost" id="removeVoiceBtn" hidden>Remove</button>
+          </div>
+          <p class="voice-note-status" id="voiceNoteStatus" aria-live="polite">Record a voice message up to 60 seconds.</p>
+          <progress class="voice-note-upload-progress" id="voiceNoteUploadProgress" max="100" value="0" hidden aria-label="Voice message upload progress"></progress>
+          <audio id="voiceNotePreview" controls preload="none" style="display:none;"></audio>
+        </div>
       </div>
     </div>
 
@@ -519,13 +568,28 @@
 <section class="screen" id="shareScreen">
   <div class="share-preview-wrap">
     <h2 style="color:var(--rose-deep); margin-top:0;">Your bouquet is ready! 🌷</h2>
-    <div class="share-preview-stage" id="sharePreviewStage"></div>
+    <div class="preview-360-viewport" data-bouquet-preview tabindex="0" role="group" aria-label="Rotatable bouquet preview. Drag horizontally or use the arrow keys.">
+      <div class="share-preview-stage" id="sharePreviewStage"></div>
+    </div>
+    <div class="preview-rotation-controls" role="group" aria-label="Rotate bouquet preview">
+      <button type="button" data-rotate="-45" aria-label="Rotate bouquet left 45 degrees" title="Rotate left">↶</button>
+      <output class="preview-angle" aria-live="polite">0°</output>
+      <button type="button" data-rotate="45" aria-label="Rotate bouquet right 45 degrees" title="Rotate right">↷</button>
+      <button type="button" data-view-action="zoom-in" aria-label="Zoom in" title="Zoom in">+</button>
+      <button type="button" data-view-action="zoom-out" aria-label="Zoom out" title="Zoom out">−</button>
+      <button type="button" data-view-action="reset" aria-label="Reset bouquet view" title="Reset view">⟲</button>
+    </div>
     <div class="share-note-preview" id="shareNotePreview" style="display:none;"></div>
+    <div class="voice-note-player-wrap" id="shareVoiceNoteWrap" style="display:none;">
+      <div class="voice-note-label">Your voice message</div>
+      <audio id="shareVoiceNote" controls preload="none"></audio>
+    </div>
     <div class="spotify-embed-preview" id="shareSpotifyEmbed" style="display:none;"></div>
     <div class="link-row">
       <input type="text" id="shareLinkInput" readonly value="">
       <button class="copy-btn" id="copyLinkBtn">Copy</button>
     </div>
+    <p class="share-save-status" id="shareSaveStatus" aria-live="polite"></p>
     <div class="share-btns">
       <button class="share-icon-btn wa" id="waBtn">💬 WhatsApp</button>
       <button class="share-icon-btn ig" id="igBtn">📸 Instagram</button>
@@ -542,8 +606,22 @@
 <section class="screen" id="receiveScreen">
   <div class="receive-card">
     <div class="from-line" id="receiveFromLine">A gift for you</div>
-    <div class="share-preview-stage" id="receivePreviewStage"></div>
+    <div class="preview-360-viewport" data-bouquet-preview tabindex="0" role="group" aria-label="Rotatable bouquet preview. Drag horizontally or use the arrow keys.">
+      <div class="share-preview-stage" id="receivePreviewStage"></div>
+    </div>
+    <div class="preview-rotation-controls" role="group" aria-label="Rotate bouquet preview">
+      <button type="button" data-rotate="-45" aria-label="Rotate bouquet left 45 degrees" title="Rotate left">↶</button>
+      <output class="preview-angle" aria-live="polite">0°</output>
+      <button type="button" data-rotate="45" aria-label="Rotate bouquet right 45 degrees" title="Rotate right">↷</button>
+      <button type="button" data-view-action="zoom-in" aria-label="Zoom in" title="Zoom in">+</button>
+      <button type="button" data-view-action="zoom-out" aria-label="Zoom out" title="Zoom out">−</button>
+      <button type="button" data-view-action="reset" aria-label="Reset bouquet view" title="Reset view">⟲</button>
+    </div>
     <div class="receive-note" id="receiveNoteBox" style="display:none;"></div>
+    <div class="voice-note-player-wrap" id="receiveVoiceNoteWrap" style="display:none;">
+      <div class="voice-note-label">A voice message for you</div>
+      <audio id="receiveVoiceNote" controls preload="none"></audio>
+    </div>
     <div class="spotify-embed-preview" id="receiveSpotifyEmbed" style="display:none; margin-top:14px;"></div>
     <button class="btn btn-primary" style="margin-top:20px;" id="makeOwnBtn">Make my own bouquet 🌷</button>
   </div>
@@ -1741,7 +1819,8 @@ const CARD_CATALOG = [
 const state = {
   step: 'flowers',
   stems: [], // {uid, flowerId, x, y, scale, rot, z}
-  maxStems: 30,
+  maxStems: 25,
+  maxLeaves: 15,
   wrapperId: null,
   wrapperX: 50, wrapperY: 50,
   wrapperScale: 100,
@@ -1752,7 +1831,7 @@ const state = {
   cardId: null,
   cardX: 76, cardY: 68,
   cardNote: '', cardTo:'', cardFrom:'', spotifyLink:'',
-  theme: null,
+  voiceNoteBlob: null, voiceNoteUrl: null, voiceNotePreviewUrl: null,
   selectedStemUid: null,
   selectedWrapper: false,
   zCounter: 1,
@@ -1765,15 +1844,23 @@ const STEP_ORDER = ['flowers','arrange','wrapper','bow','card','share'];
    ========================================================================= */
 function initPetalField(){
   const field = document.getElementById('petalField');
-  const emojis = ['🌸','🌷','🍃','💮'];
-  for(let i=0;i<14;i++){
+  const colors = ['#E8879A','#F4B7C4','#D6A24C','#F7DCE2','#A7BE9A'];
+  const count = window.matchMedia('(max-width:680px)').matches ? 9 : 16;
+  for(let i=0;i<count;i++){
     const p = document.createElement('div');
     p.className='petal';
-    p.textContent = emojis[i%emojis.length];
+    const shape = document.createElement('span');
+    shape.className='petal-shape';
+    p.appendChild(shape);
     p.style.left = (Math.random()*100)+'%';
-    p.style.fontSize = (14+Math.random()*16)+'px';
-    p.style.animationDuration = (12+Math.random()*10)+'s';
-    p.style.animationDelay = (Math.random()*10)+'s';
+    p.style.setProperty('--petal-size', `${8+Math.random()*9}px`);
+    p.style.setProperty('--petal-color', colors[i%colors.length]);
+    p.style.setProperty('--petal-opacity', `${.28+Math.random()*.3}`);
+    const duration=16+Math.random()*14;
+    p.style.setProperty('--petal-duration', `${duration}s`);
+    p.style.setProperty('--petal-delay', `${-Math.random()*duration}s`);
+    p.style.setProperty('--petal-drift', `${Math.random()*24-12}vw`);
+    p.style.setProperty('--petal-turn', `${360+Math.random()*720}deg`);
     field.appendChild(p);
   }
 }
@@ -1817,9 +1904,66 @@ function goToScreen(id){
   window.scrollTo(0,0);
 }
 
+function initBouquetRotation(){
+  document.querySelectorAll('[data-bouquet-preview]').forEach(viewport=>{
+    const stage = viewport.querySelector('.share-preview-stage');
+    const controls = viewport.nextElementSibling;
+    const angleOutput = controls.querySelector('.preview-angle');
+    let angle = 0;
+    let dragStartX = 0;
+    let dragStartAngle = 0;
+    let isDragging = false;
+
+    const renderAngle = ()=>{
+      angle = ((angle%360)+360)%360;
+      if(!stage.classList.contains('three-ready')) stage.style.setProperty('--preview-yaw', `${angle}deg`);
+      angleOutput.value = `${Math.round(angle)}°`;
+      angleOutput.textContent = `${Math.round(angle)}°`;
+    };
+
+    viewport.addEventListener('pointerdown', event=>{
+      if(stage.classList.contains('three-ready')) return;
+      if(event.button !== undefined && event.button !== 0) return;
+      isDragging = true;
+      dragStartX = event.clientX;
+      dragStartAngle = angle;
+      viewport.classList.add('is-dragging');
+      viewport.setPointerCapture(event.pointerId);
+    });
+    viewport.addEventListener('pointermove', event=>{
+      if(stage.classList.contains('three-ready')) return;
+      if(!isDragging) return;
+      angle = dragStartAngle + (event.clientX-dragStartX)*0.8;
+      renderAngle();
+    });
+    const stopDragging = event=>{
+      if(stage.classList.contains('three-ready')) return;
+      isDragging = false;
+      viewport.classList.remove('is-dragging');
+      if(viewport.hasPointerCapture(event.pointerId)) viewport.releasePointerCapture(event.pointerId);
+    };
+    viewport.addEventListener('pointerup', stopDragging);
+    viewport.addEventListener('pointercancel', stopDragging);
+    viewport.addEventListener('keydown', event=>{
+      if(event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return;
+      event.preventDefault();
+      angle += event.key === 'ArrowLeft' ? -45 : 45;
+      renderAngle();
+    });
+    controls.querySelectorAll('[data-rotate]').forEach(button=>{
+      button.addEventListener('click', ()=>{
+        angle += Number(button.dataset.rotate);
+        renderAngle();
+        viewport.focus({preventScroll:true});
+      });
+    });
+    renderAngle();
+  });
+}
+
 document.getElementById('clickToStart').addEventListener('click', ()=>{
-  goToScreen('themeScreen');
-  showToast('Pick a theme first 🌷', '✨');
+  goToScreen('builder');
+  setStep('flowers');
 });
 
 /* =========================================================================
@@ -1853,30 +1997,13 @@ function syncCardInputsFromState(){
   document.getElementById('spotifyLink').value = state.spotifyLink || '';
   document.getElementById('cardCharCount').textContent = (state.cardNote || '').length;
   renderSpotifyPreview('spotifyEmbedPreview', state.spotifyLink);
+  syncVoiceNotePlayer('voiceNotePreview');
+  updateVoiceNoteControls();
 }
 
 document.querySelectorAll('#stepsNav .step-pill').forEach(pill=>{
   pill.addEventListener('click', ()=> setStep(pill.dataset.step));
 });
-
-const themeCards = document.querySelectorAll('.theme-card');
-const themeBackBtn = document.getElementById('themeBackBtn');
-function initThemeSelection(){
-  themeCards.forEach(card=>{
-    card.addEventListener('click', ()=>{
-      state.theme = card.dataset.theme;
-      themeCards.forEach(c=>c.classList.toggle('selected', c===card));
-      setTimeout(()=>{
-        goToScreen('builder');
-        setStep('flowers');
-        showToast(state.theme==='friendship' ? 'Happy friendship day buddy❤️' : 'You have a gift waiting for you💕', '🎉');
-      }, 180);
-    });
-  });
-  themeBackBtn.addEventListener('click', ()=>{
-    goToScreen('landing');
-  });
-}
 
 function renderBottomActions(){
   const wrap = document.getElementById('bottomActions');
@@ -1934,6 +2061,14 @@ function countOfFlower(flowerId){
   return state.stems.filter(s=>s.flowerId===flowerId).length;
 }
 
+function countSelectedFlowers(){
+  return state.stems.filter(stem=>FLOWER_BY_ID[stem.flowerId]?.cat!=='Leaf').length;
+}
+
+function countSelectedLeaves(){
+  return state.stems.filter(stem=>FLOWER_BY_ID[stem.flowerId]?.cat==='Leaf').length;
+}
+
 function renderFlowerGrid(){
   const grid = document.getElementById('flowerGrid');
   const q = document.getElementById('flowerSearch').value.trim().toLowerCase();
@@ -1956,20 +2091,28 @@ function renderFlowerGrid(){
 document.getElementById('flowerSearch').addEventListener('input', renderFlowerGrid);
 
 function addStem(flowerId){
-  if(state.stems.length >= state.maxStems){
-    showToast(`Max ${state.maxStems} flowers reached — remove one to add another 🌼`, '⚠️');
+  const isLeaf = FLOWER_BY_ID[flowerId]?.cat==='Leaf';
+  const selectedCount = isLeaf ? countSelectedLeaves() : countSelectedFlowers();
+  const maximum = isLeaf ? state.maxLeaves : state.maxStems;
+  if(selectedCount >= maximum){
+    showToast(isLeaf
+      ? `Max ${state.maxLeaves} foliage stems reached — remove one to add another 🍃`
+      : `Max ${state.maxStems} flowers reached — remove one to add another 🌼`, '⚠️');
     return;
   }
-  const stage = document.getElementById('bouquetStage');
-  const angle = (Math.random()*40)-20;
-  const spreadX = 50 + (Math.random()*46-23);
-  const spreadY = 58 + (Math.random()*26-13);
+  const angle=selectedCount*2.399963-(isLeaf ? .7 : .45);
+  const radius=(isLeaf?10:4)+Math.sqrt(selectedCount)*(isLeaf?4.8:5.1);
+  const spreadX=50+Math.cos(angle)*radius+(Math.random()*3-1.5);
+  const spreadY=(isLeaf?67:49)+Math.sin(angle)*radius*(isLeaf ? .42 : .5)+(Math.random()*2.5-1.25);
+  const scale=isLeaf
+    ? 76+Math.cos(selectedCount*1.7)*7
+    : 102-Math.min(11,Math.sqrt(selectedCount)*2.1)+Math.sin(selectedCount*1.73)*5;
   const stem = {
     uid: uid('stem'),
     flowerId,
     x: spreadX, y: spreadY,
-    scale: 100,
-    rot: angle,
+    scale,
+    rot: (Math.random()-.5)*(isLeaf?48:32),
     z: state.zCounter++,
   };
   state.stems.push(stem);
@@ -1992,7 +2135,9 @@ function removeStem(stemUid){
 }
 
 function updateFlowerCountChip(){
-  document.getElementById('flowerCountChip').textContent = `${state.stems.length} / ${state.maxStems} flowers`;
+  const flowerCount = countSelectedFlowers();
+  const leafCount = countSelectedLeaves();
+  document.getElementById('flowerCountChip').textContent = `${flowerCount} / ${state.maxStems} flowers${leafCount ? ` · ${leafCount} leaves` : ''}`;
 }
 
 /* =========================================================================
@@ -2010,7 +2155,7 @@ function renderStage(){
   const stage = document.getElementById('bouquetStage');
   const emptyMsg = document.getElementById('stageEmptyMsg');
   // clear
-  stage.innerHTML = '';
+  clearStageMarkup(stage);
 
   let sparkleLayer = stage.querySelector('.stage-sparkles');
   if(!sparkleLayer){
@@ -2167,9 +2312,9 @@ function renderStage(){
     if(b){
       const size = 90;
       const wrapperHeight = state.wrapperScale;
-      const bowLeft = state.wrapperId ? state.wrapperX : state.bowX;
+      const bowLeft = state.wrapperId ? state.wrapperX + (state.bowX-50) : state.bowX;
       const bowOffset = Math.round(wrapperHeight * 0.18) - 2;
-      const bowTop = state.wrapperId ? Math.max(16, Math.min(88, state.wrapperY - bowOffset)) : state.bowY;
+      const bowTop = state.wrapperId ? Math.max(16, Math.min(88, state.wrapperY - bowOffset + (state.bowY-40))) : state.bowY;
       const bowDiv = document.createElement('div');
       bowDiv.className='stage-bow-layer';
       bowDiv.style.cssText = `left:${bowLeft}%; top:${bowTop}%; width:${size}px; height:${size}px; transform:translate(-50%,-50%); z-index:400; pointer-events:none;`;
@@ -2192,6 +2337,13 @@ function renderStage(){
   }
 
   stage.onclick = ()=>{ state.selectedStemUid=null; renderStage(); renderArrangeList(); };
+  window.dispatchEvent(new CustomEvent('bouquet:changed', {detail:{stageId:'bouquetStage'}}));
+}
+
+function clearStageMarkup(stage){
+  const canvas=stage.querySelector('.bouquet-3d-canvas');
+  stage.innerHTML='';
+  if(canvas) stage.appendChild(canvas);
 }
 
 // Builds the pinned-card HTML: card face + a pushpin drawn overlapping the
@@ -2237,6 +2389,7 @@ function escapeHtml(str){
 function refreshStageCardFace(){
   const layer = document.getElementById('stageCardLayer');
   if(layer) layer.innerHTML = buildStageCardMarkup();
+  window.dispatchEvent(new CustomEvent('bouquet:changed', {detail:{stageId:'bouquetStage'}}));
 }
 
 function renderWrapperCone(w){
@@ -2723,6 +2876,110 @@ document.getElementById('spotifyLink').addEventListener('input', (e)=>{
   renderSpotifyPreview('spotifyEmbedPreview', state.spotifyLink);
 });
 
+function syncVoiceNotePlayer(playerId, blob=state.voiceNoteBlob, remoteUrl=state.voiceNoteUrl){
+  const player = document.getElementById(playerId);
+  if(!player) return;
+  const source = blob
+    ? (state.voiceNotePreviewUrl || (state.voiceNotePreviewUrl = URL.createObjectURL(blob)))
+    : remoteUrl;
+  const wrap = player.closest('.voice-note-player-wrap');
+  if(wrap) wrap.style.display = source ? 'block' : 'none';
+  else player.style.display = source ? 'block' : 'none';
+  if(source && player.src !== new URL(source, window.location.href).href) player.src = source;
+  if(!source && player.hasAttribute('src')){
+    player.removeAttribute('src');
+    player.load();
+  }
+}
+
+function updateVoiceNoteControls(){
+  const hasVoiceNote = Boolean(state.voiceNoteBlob || state.voiceNoteUrl);
+  document.getElementById('removeVoiceBtn').hidden = !hasVoiceNote || voiceRecorder?.state === 'recording';
+  syncVoiceNotePlayer('voiceNotePreview');
+}
+
+let voiceRecorder = null;
+let voiceRecordTimer = null;
+document.getElementById('recordVoiceBtn').addEventListener('click', async()=>{
+  const status = document.getElementById('voiceNoteStatus');
+  if(!navigator.mediaDevices?.getUserMedia || !window.MediaRecorder){
+    status.textContent = 'Voice recording needs a supported browser and a secure HTTPS page.';
+    return;
+  }
+
+  let stream;
+  try{
+    stream = await navigator.mediaDevices.getUserMedia({audio:true});
+    const mimeType = ['audio/webm;codecs=opus','audio/mp4;codecs=mp4a.40.2','audio/mp4','audio/ogg;codecs=opus','audio/ogg'].find(type=>
+      window.MediaRecorder.isTypeSupported?.(type)
+    );
+    voiceRecorder = mimeType ? new MediaRecorder(stream,{mimeType}) : new MediaRecorder(stream);
+    const chunks = [];
+    voiceRecorder.addEventListener('dataavailable', event=>{
+      if(event.data.size) chunks.push(event.data);
+    });
+    voiceRecorder.addEventListener('stop', ()=>{
+      stream.getTracks().forEach(track=>track.stop());
+      clearInterval(voiceRecordTimer);
+      voiceRecordTimer = null;
+      if(chunks.length){
+        if(state.voiceNotePreviewUrl) URL.revokeObjectURL(state.voiceNotePreviewUrl);
+        const recordedType = voiceRecorder.mimeType || chunks.find(chunk=>chunk.type)?.type;
+        state.voiceNoteBlob = recordedType
+          ? new Blob(chunks,{type:recordedType})
+          : new Blob(chunks);
+        state.voiceNoteUrl = null;
+        state.voiceNotePreviewUrl = URL.createObjectURL(state.voiceNoteBlob);
+        status.textContent = 'Voice message ready. Preview it below or record again.';
+      } else {
+        status.textContent = 'No audio was captured. Please try recording again.';
+      }
+      voiceRecorder = null;
+      document.getElementById('recordVoiceBtn').disabled = false;
+      document.getElementById('stopVoiceBtn').hidden = true;
+      updateVoiceNoteControls();
+    },{once:true});
+    voiceRecorder.start();
+    document.getElementById('recordVoiceBtn').disabled = true;
+    document.getElementById('stopVoiceBtn').hidden = false;
+    document.getElementById('voiceNoteUploadProgress').hidden = true;
+    updateVoiceNoteControls();
+    status.textContent = 'Recording... the limit is 60 seconds.';
+    const startedAt = Date.now();
+    voiceRecordTimer = setInterval(()=>{
+      const seconds = Math.floor((Date.now()-startedAt)/1000);
+      if(seconds >= 60){
+        if(voiceRecorder?.state === 'recording') voiceRecorder.stop();
+      } else {
+        status.textContent = `Recording... ${seconds}s / 60s`;
+      }
+    },500);
+  }catch(error){
+    stream?.getTracks().forEach(track=>track.stop());
+    voiceRecorder = null;
+    document.getElementById('recordVoiceBtn').disabled = false;
+    document.getElementById('stopVoiceBtn').hidden = true;
+    status.textContent = ['NotAllowedError','PermissionDeniedError'].includes(error.name)
+      ? 'Microphone access was denied. Allow microphone access and try again.'
+      : 'Could not start recording. Check microphone access and try again.';
+  }
+});
+document.getElementById('stopVoiceBtn').addEventListener('click', ()=>{
+  if(voiceRecorder?.state === 'recording') voiceRecorder.stop();
+});
+document.getElementById('removeVoiceBtn').addEventListener('click', ()=>{
+  if(voiceRecorder?.state === 'recording') return;
+  if(state.voiceNotePreviewUrl) URL.revokeObjectURL(state.voiceNotePreviewUrl);
+  state.voiceNoteBlob = null;
+  state.voiceNoteUrl = null;
+  state.voiceNotePreviewUrl = null;
+  const progress = document.getElementById('voiceNoteUploadProgress');
+  progress.value = 0;
+  progress.hidden = true;
+  document.getElementById('voiceNoteStatus').textContent = 'Voice message removed.';
+  updateVoiceNoteControls();
+});
+
 function renderSpotifyPreview(targetId, link){
   const container = document.getElementById(targetId);
   if(!container) return;
@@ -2817,7 +3074,7 @@ function buildStemLinesMarkup(stems, wrapperInfo={}, stageEl=null){
 function cloneStageInto(targetId){
   // Build a fresh render (not draggable) into the given preview container
   const target = document.getElementById(targetId);
-  target.innerHTML = '';
+  clearStageMarkup(target);
   // Wrapper base layer
   if(state.wrapperId){
     const w = WRAPPER_CATALOG.find(x=>x.id===state.wrapperId);
@@ -2841,7 +3098,7 @@ function cloneStageInto(targetId){
     const size = 90*(stem.scale/100);
     const el = document.createElement('div');
     el.className = 'stage-item preview';
-    el.style.cssText = `position:absolute; left:${stem.x}%; top:${stem.y}%; width:${size}px; height:${size}px; --stage-rot:${stem.rot}deg; transform:translate(-50%,-50%) rotate(var(--stage-rot)); z-index:${10+stem.z};`;
+    el.style.cssText = `position:absolute; left:${stem.x}%; top:${stem.y}%; width:${size}px; height:${size}px; --stage-rot:${stem.rot}deg; --preview-depth:${Math.min(42,Math.max(0,Number(stem.z)||0)*2)}px; transform:translate(-50%,-50%) rotate(var(--stage-rot)) translateZ(var(--preview-depth)); z-index:${10+stem.z};`;
     const flowerVisual = document.createElement('div');
     flowerVisual.className = 'flower-visual';
     flowerVisual.innerHTML = f.svg();
@@ -2865,10 +3122,10 @@ function cloneStageInto(targetId){
     const b = BOW_CATALOG.find(x=>x.id===state.bowId);
     if(b){
       const size = 90;
-      const bowLeft = state.wrapperId ? state.wrapperX : state.bowX;
+      const bowLeft = state.wrapperId ? state.wrapperX + (state.bowX-50) : state.bowX;
       const wrapperHeight = state.wrapperScale;
       const bowOffset = Math.round(wrapperHeight * 0.18) - 2;
-      const bowTop = state.wrapperId ? Math.max(16, Math.min(88, state.wrapperY - bowOffset)) : state.bowY;
+      const bowTop = state.wrapperId ? Math.max(16, Math.min(88, state.wrapperY - bowOffset + (state.bowY-40))) : state.bowY;
       const d = document.createElement('div');
       d.className = 'stage-bow-layer';
       d.style.cssText = `position:absolute; left:${bowLeft}%; top:${bowTop}%; width:${size}px; height:${size}px; transform:translate(-50%,-50%); z-index:999;`;
@@ -2882,6 +3139,11 @@ function cloneStageInto(targetId){
     d.style.cssText = `position:absolute; left:${state.cardX}%; top:${state.cardY}%; width:30%; max-width:106px; transform:translate(-50%,-50%); z-index:450;`;
     d.innerHTML = buildStageCardMarkup();
     target.appendChild(d);
+  }
+  if(window.refreshBouquet3D) window.refreshBouquet3D(targetId,state);
+  else{
+    window.BLOOMS_3D_PENDING=window.BLOOMS_3D_PENDING||{};
+    window.BLOOMS_3D_PENDING[targetId]=state;
   }
 }
 
@@ -2902,8 +3164,13 @@ function generateGiftId(){
 }
 
 let currentGiftId = null;
+let isSavingGift = false;
 
 async function saveGiftAndBuildLink(){
+  const user = await window.firebaseEnsureAuth();
+  if(!user) throw new Error('Anonymous Firebase authentication did not return a user.');
+  const giftId = currentGiftId || generateGiftId();
+  currentGiftId = giftId;
   const payload = {
     stems: state.stems,
     wrapperId: state.wrapperId,
@@ -2911,14 +3178,33 @@ async function saveGiftAndBuildLink(){
     bowId: state.bowId, bowScale: state.bowScale, bowX: state.bowX, bowY: state.bowY,
     cardId: state.cardId, cardX: state.cardX, cardY: state.cardY, cardNote: state.cardNote, cardTo: state.cardTo, cardFrom: state.cardFrom,
     spotifyLink: state.spotifyLink,
-    theme: state.theme,
+    voiceNoteUrl: state.voiceNoteUrl || null,
+    ownerUid: user.uid,
     createdAt: Date.now(),
   };
-  const giftId = currentGiftId || generateGiftId();
-  currentGiftId = giftId;
 
   const giftRef = window.firebaseDoc(window.db, "bouquets", giftId);
   await window.firebaseSetDoc(giftRef, payload);
+  if(state.voiceNoteBlob && !state.voiceNoteUrl){
+    const voiceStatus = document.getElementById('voiceNoteStatus');
+    const uploadProgress = document.getElementById('voiceNoteUploadProgress');
+    uploadProgress.value = 0;
+    uploadProgress.hidden = false;
+    voiceStatus.textContent = 'Uploading your voice message… 0%';
+    document.getElementById('shareSaveStatus').textContent = 'Uploading your voice message… 0%';
+    state.voiceNoteUrl = await window.firebaseUploadVoiceNote(state.voiceNoteBlob, giftId, percent=>{
+      uploadProgress.value = percent;
+      voiceStatus.textContent = `Uploading your voice message… ${percent}%`;
+      document.getElementById('shareSaveStatus').textContent = `Uploading your voice message… ${percent}%`;
+    });
+    await window.firebaseSetDoc(giftRef, {
+      voiceNoteUrl: state.voiceNoteUrl,
+      ownerUid: user.uid,
+    }, {merge:true});
+    voiceStatus.textContent = 'Voice message uploaded and saved.';
+    uploadProgress.value = 100;
+    uploadProgress.hidden = true;
+  }
   console.log('Saved bouquet gift', giftId, payload);
 
   const url = new URL(window.location.href.split('#')[0].split('?')[0]);
@@ -2926,7 +3212,32 @@ async function saveGiftAndBuildLink(){
   return url.toString();
 }
 
+function getGiftSaveErrorMessage(error){
+  switch(error?.code){
+    case 'auth/operation-not-allowed':
+      return 'Anonymous sign-in is disabled. Enable it in Firebase Authentication > Sign-in method.';
+    case 'auth/network-request-failed':
+      return 'Could not reach Firebase Authentication. Check your connection and try again.';
+    case 'storage/unauthorized':
+    case 'permission-denied':
+      return 'Firebase rejected the save. Check the Firestore and Storage rules and confirm Anonymous Authentication is enabled.';
+    case 'storage/retry-limit-exceeded':
+    case 'storage/canceled':
+      return 'The voice upload did not finish. Check your connection, then go back and try sharing again.';
+    case 'storage/unknown':
+      return 'Firebase Storage could not save the recording. Confirm Storage is activated and the billing plan is set up.';
+    default:
+      return 'Could not save your bouquet. Check your connection and Firebase setup, then go back and try again.';
+  }
+}
+
 async function goToShareScreen(){
+  if(voiceRecorder?.state === 'recording'){
+    showToast('Stop your voice recording before sharing it.', '🎙️');
+    return;
+  }
+  if(isSavingGift) return;
+  isSavingGift = true;
   goToScreen('shareScreen');
   cloneStageInto('sharePreviewStage');
   const notePrev = document.getElementById('shareNotePreview');
@@ -2937,20 +3248,45 @@ async function goToShareScreen(){
     notePrev.style.display='none';
   }
   renderSpotifyPreview('shareSpotifyEmbed', state.spotifyLink);
+  syncVoiceNotePlayer('shareVoiceNote');
 
   const linkInput = document.getElementById('shareLinkInput');
   const shareButtons = [document.getElementById('waBtn'), document.getElementById('igBtn'), document.getElementById('scBtn')];
-  linkInput.value = 'Preparing your link…';
+  const copyButton = document.getElementById('copyLinkBtn');
+  const backButton = document.getElementById('backToEditBtn');
+  const receiverButton = document.getElementById('previewAsReceiverBtn');
+  const status = document.getElementById('shareSaveStatus');
+  linkInput.value = '';
+  status.textContent = state.voiceNoteBlob
+    ? 'Signing in and saving your bouquet before uploading the voice message…'
+    : 'Signing in and saving your bouquet…';
   shareButtons.forEach(b=> b.disabled = true);
+  copyButton.disabled = true;
+  backButton.disabled = true;
+  receiverButton.disabled = true;
 
   try{
     const link = await saveGiftAndBuildLink();
     linkInput.value = link;
+    status.textContent = state.voiceNoteUrl
+      ? 'Your bouquet and voice message are saved. The share link is ready.'
+      : 'Your bouquet is saved. The share link is ready.';
     shareButtons.forEach(b=> b.disabled = false);
+    copyButton.disabled = false;
+    backButton.disabled = false;
+    receiverButton.disabled = false;
   }catch(e){
     console.error('Failed to save gift', e);
     linkInput.value = '';
-    showToast("Couldn't prepare your link — please try again", '⚠️');
+    status.textContent = getGiftSaveErrorMessage(e);
+    if(state.voiceNoteBlob && !state.voiceNoteUrl){
+      document.getElementById('voiceNoteStatus').textContent = 'Upload failed. Your recording is kept here; go back and retry sharing.';
+    }
+    showToast(getGiftSaveErrorMessage(e), '⚠️');
+    backButton.disabled = false;
+    receiverButton.disabled = false;
+  }finally{
+    isSavingGift = false;
   }
 }
 
@@ -3002,21 +3338,50 @@ document.getElementById('previewAsReceiverBtn').addEventListener('click', ()=>{
   showReceiverExperience(state);
 });
 
+function startPetalShower(){
+  document.querySelectorAll('.gift-petal-shower').forEach(shower=>shower.remove());
+  const shower = document.createElement('div');
+  shower.className = 'gift-petal-shower';
+  shower.setAttribute('aria-hidden','true');
+  const colors = ['#E8879A','#F4B7C4','#D6A24C','#F7DCE2','#A7BE9A'];
+  const petalCount = window.matchMedia('(max-width:680px)').matches ? 32 : 48;
+  for(let i=0;i<petalCount;i++){
+    const petal = document.createElement('span');
+    petal.className = 'gift-petal';
+    petal.style.left = `${Math.random()*100}%`;
+    petal.style.width = `${13+Math.random()*10}px`;
+    petal.style.height = `${19+Math.random()*13}px`;
+    petal.style.background = colors[i%colors.length];
+    petal.style.setProperty('--petal-drift', `${Math.random()*180-90}px`);
+    petal.style.setProperty('--petal-turn', `${360+Math.random()*900}deg`);
+    petal.style.animationDuration = `${4.2+Math.random()*1.8}s`;
+    petal.style.animationDelay = `${Math.random()*220}ms`;
+    shower.appendChild(petal);
+  }
+  document.body.appendChild(shower);
+  window.setTimeout(()=>shower.remove(),6800);
+}
+
+function replayBouquetReveal(){
+  const stage = document.getElementById('receivePreviewStage');
+  if(!stage) return;
+  stage.classList.remove('receiver-blooming');
+  stage.querySelectorAll('.stage-item').forEach(item=>{ item.style.animation='none'; });
+  void stage.offsetWidth;
+  stage.querySelectorAll('.stage-item').forEach(item=>{ item.style.removeProperty('animation'); });
+  stage.classList.add('receiver-blooming');
+  window.replayBouquet3DBloom?.('receivePreviewStage');
+}
+
 /* =========================================================================
    RECEIVER EXPERIENCE
    ========================================================================= */
 function showReceiverExperience(giftState, opts={}){
   const { isDirectOpen=false } = opts;
   goToScreen('receiveScreen');
-  const themeMessage = giftState.theme==='friendship'
-    ? 'Happy friendship day buddy❤️'
-    : giftState.theme==='love'
-      ? 'You have a gift waiting for you💕'
-      : giftState.cardFrom ? `A bouquet from ${giftState.cardFrom} 💐` : 'Someone sent you a bouquet 💐';
-  document.getElementById('receiveFromLine').textContent = themeMessage;
-  if(isDirectOpen && giftState.theme){
-    showToast(themeMessage, giftState.theme==='friendship' ? '💛' : '💕');
-  }
+  document.getElementById('receiveFromLine').textContent = giftState.cardFrom
+    ? `A bouquet from ${giftState.cardFrom} 💐`
+    : 'Someone sent you a bouquet 💐';
   cloneStageIntoWithData('receivePreviewStage', giftState);
   const noteBox = document.getElementById('receiveNoteBox');
   if(giftState.cardId && (giftState.cardNote || giftState.cardTo)){
@@ -3026,6 +3391,7 @@ function showReceiverExperience(giftState, opts={}){
     noteBox.style.display='none';
   }
   renderSpotifyPreview('receiveSpotifyEmbed', giftState.spotifyLink);
+  syncVoiceNotePlayer('receiveVoiceNote', giftState.voiceNoteBlob || null, giftState.voiceNoteUrl || null);
   // Fade/scale the whole card smoothly into view instead of snapping in —
   // restart the animation cleanly by removing then re-adding the class after
   // a reflow.
@@ -3036,33 +3402,19 @@ function showReceiverExperience(giftState, opts={}){
     card.classList.add('gift-reveal');
   }
   if(isDirectOpen){
-    // They opened a real gift link directly. Show a theme-aware popup immediately.
-    if(giftState.theme === 'friendship'){
-      showModal({
-        emoji:'💛',
-        title:'Happy friendship day buddy ❤️',
-        body:'Your friend sent you a bouquet to celebrate — tap below to open it and enjoy the surprise!',
-        primaryText:'Open my gift 🌷',
-        onPrimary: ()=>{
-          const cardEl = document.querySelector('#receiveScreen .receive-card');
-          if(cardEl){ cardEl.classList.remove('gift-reveal'); void cardEl.offsetWidth; cardEl.classList.add('gift-reveal'); }
-          showToast('Enjoy your bouquet! 💛','🌷');
-        }
-      });
-    } else {
-      // Love theme and other direct opens show the gift modal for unwrapping.
-      showModal({
-        emoji:'🎁',
-        title:'You have a gift waiting for you!',
-        body:'Someone sent you a romantic bouquet — press below to unwrap and enjoy.',
-        primaryText:'Open my gift 🌷',
-        onPrimary: ()=>{
-          const cardEl = document.querySelector('#receiveScreen .receive-card');
-          if(cardEl){ cardEl.classList.remove('gift-reveal'); void cardEl.offsetWidth; cardEl.classList.add('gift-reveal'); }
-          showToast('Your bouquet has arrived! 💐','🎁');
-        }
-      });
-    }
+    showModal({
+      emoji:'🎁',
+      title:'You have a gift waiting for you!',
+      body:'Someone sent you a bouquet — tap below to open it and enjoy the surprise.',
+      primaryText:'Open my gift 🌷',
+      onPrimary: ()=>{
+        startPetalShower();
+        replayBouquetReveal();
+        const cardEl = document.querySelector('#receiveScreen .receive-card');
+        if(cardEl){ cardEl.classList.remove('gift-reveal'); void cardEl.offsetWidth; cardEl.classList.add('gift-reveal'); }
+        showToast('Your bouquet has arrived! 💐','🎁');
+      }
+    });
   } else {
     // Sender testing "See receiver view" — keep the fun preview modal here.
     showModal({
@@ -3070,14 +3422,14 @@ function showReceiverExperience(giftState, opts={}){
       title:'You have a gift waiting for you!',
       body:'Someone made this bouquet just for you on Blooms & Bows. Tap below to open it.',
       primaryText:'Open my gift 🌷',
-      onPrimary: ()=>{ showToast('Enjoy your bouquet! 💕','🌷'); }
+      onPrimary: ()=>{ startPetalShower(); replayBouquetReveal(); showToast('Enjoy your bouquet! 💕','🌷'); }
     });
   }
 }
 
 function cloneStageIntoWithData(targetId, data){
   const target = document.getElementById(targetId);
-  target.innerHTML = '';
+  clearStageMarkup(target);
   // Wrapper base layer
   if(data.wrapperId){
     const w = WRAPPER_CATALOG.find(x=>x.id===data.wrapperId);
@@ -3095,13 +3447,15 @@ function cloneStageIntoWithData(targetId, data){
   const sorted = [...(data.stems||[])].sort((a,b)=>a.z-b.z);
   const fillerLeaves = generateFillerLeaves(data.stems||[]);
   const allItems = [...sorted, ...fillerLeaves];
+  let revealIndex = 0;
   allItems.forEach(stem=>{
     const f = FLOWER_BY_ID[stem.flowerId];
     if(!f) return;
     const size = 90*(stem.scale/100);
     const el = document.createElement('div');
     el.className = 'stage-item';
-    el.style.cssText = `position:absolute; left:${stem.x}%; top:${stem.y}%; width:${size}px; height:${size}px; --stage-rot:${stem.rot}deg; transform:translate(-50%,-50%) rotate(var(--stage-rot)); z-index:${10+stem.z};`;
+    el.style.cssText = `position:absolute; left:${stem.x}%; top:${stem.y}%; width:${size}px; height:${size}px; --stage-rot:${stem.rot}deg; --preview-depth:${Math.min(42,Math.max(0,Number(stem.z)||0)*2)}px; transform:translate(-50%,-50%) rotate(var(--stage-rot)) translateZ(var(--preview-depth)); z-index:${10+stem.z};`;
+    el.style.setProperty('--reveal-delay', `${revealIndex++*45}ms`);
     const flowerVisual = document.createElement('div');
     flowerVisual.className = 'flower-visual';
     flowerVisual.innerHTML = f.svg();
@@ -3125,11 +3479,11 @@ function cloneStageIntoWithData(targetId, data){
     const b = BOW_CATALOG.find(x=>x.id===data.bowId);
     if(b){
       const size = 90;
-      const bowLeft = data.wrapperId ? (data.wrapperX||50) : (data.bowX||50);
+      const bowLeft = data.wrapperId ? (data.wrapperX||50) + ((data.bowX||50)-50) : (data.bowX||50);
       const wrapperHeight = data.wrapperScale || 100;
       const bowOffset = Math.round(wrapperHeight * 0.18) - 2;
       const bowTop = data.wrapperId
-        ? Math.max(16, Math.min(88, (data.wrapperY||50) - bowOffset))
+        ? Math.max(16, Math.min(88, (data.wrapperY||50) - bowOffset + ((data.bowY||40)-40)))
         : (data.bowY||40);
       const d = document.createElement('div');
       d.className = 'stage-bow-layer';
@@ -3144,6 +3498,11 @@ function cloneStageIntoWithData(targetId, data){
     d.style.cssText = `position:absolute; left:${data.cardX||76}%; top:${data.cardY||68}%; width:30%; max-width:106px; transform:translate(-50%,-50%); z-index:450;`;
     d.innerHTML = buildStageCardMarkup(data);
     target.appendChild(d);
+  }
+  if(window.refreshBouquet3D) window.refreshBouquet3D(targetId,data);
+  else{
+    window.BLOOMS_3D_PENDING=window.BLOOMS_3D_PENDING||{};
+    window.BLOOMS_3D_PENDING[targetId]=data;
   }
 }
 
@@ -3210,18 +3569,43 @@ try{
    BOOT
    ========================================================================= */
 async function boot(){
+  window.BLOOMS_3D_DATA = {
+    state,
+    flowers:FLOWER_BY_ID,
+    wrappers:WRAPPER_CATALOG,
+    bows:BOW_CATALOG,
+    cards:CARD_CATALOG,
+    onSelectStem(uid){
+      state.selectedStemUid=state.selectedStemUid===uid?null:uid;
+      state.selectedWrapper=false;
+      renderStage();
+      renderArrangeList();
+    },
+    onSelectWrapper(){
+      state.selectedWrapper=!state.selectedWrapper;
+      state.selectedStemUid=null;
+      renderStage();
+      renderArrangeList();
+    },
+    onStageChange(){
+      renderStage();
+      renderArrangeList();
+      renderWrapperSelection();
+    },
+  };
   initPetalField();
+  initBouquetRotation();
   renderFlowerChips();
   renderFlowerGrid();
   renderWrapperSelection();
   renderBowSelection();
   renderCardSelection();
-  initThemeSelection();
   updateFlowerCountChip();
   renderStage();
   renderBottomActions();
 
   const hadGift = await checkForSharedGift();
+  window.dispatchEvent(new Event('bouquet:ready'));
   if(!hadGift){
     goToScreen('landing');
     // Welcome popup as requested
@@ -3239,6 +3623,8 @@ document.addEventListener('DOMContentLoaded', boot);
 </script>
 <script type="module">
 import { initializeApp } from "https://www.gstatic.com/firebasejs/12.0.0/firebase-app.js";
+import { getAuth, signInAnonymously } from "https://www.gstatic.com/firebasejs/12.0.0/firebase-auth.js";
+import { getStorage, ref, uploadBytesResumable, getDownloadURL } from "https://www.gstatic.com/firebasejs/12.0.0/firebase-storage.js";
 import {
   getFirestore,
   doc,
@@ -3257,10 +3643,1124 @@ const firebaseConfig = {
 };
 
 const app = initializeApp(firebaseConfig);
+const auth = getAuth(app);
 window.db = getFirestore(app);
+window.storage = getStorage(app);
+let firebaseAuthPromise = null;
+window.firebaseEnsureAuth = ()=>{
+  if(!firebaseAuthPromise){
+    firebaseAuthPromise = (async()=>{
+      await auth.authStateReady();
+      return auth.currentUser || (await signInAnonymously(auth)).user;
+    })();
+    firebaseAuthPromise.catch(error=>{
+      firebaseAuthPromise = null;
+      console.error('Firebase anonymous authentication failed:', error);
+    });
+  }
+  return firebaseAuthPromise;
+};
 window.firebaseDoc = doc;
 window.firebaseSetDoc = setDoc;
 window.firebaseGetDoc = getDoc;
+window.firebaseUploadVoiceNote = async(blob, giftId, onProgress)=>{
+  const user = await window.firebaseEnsureAuth();
+  const contentType = blob.type && blob.type.startsWith('audio/') ? blob.type : 'audio/webm';
+  const voiceRef = ref(window.storage, `bouquet-voice-notes/${giftId}`);
+  const uploadTask = uploadBytesResumable(voiceRef, blob, {
+    contentType,
+    customMetadata: {ownerUid:user.uid},
+  });
+  return new Promise((resolve, reject)=>{
+    uploadTask.on('state_changed', snapshot=>{
+      const percent = snapshot.totalBytes
+        ? Math.floor(snapshot.bytesTransferred / snapshot.totalBytes * 100)
+        : 0;
+      onProgress(Math.min(100, percent));
+    }, reject, ()=>{
+      getDownloadURL(uploadTask.snapshot.ref).then(resolve, reject);
+    });
+  });
+};
+</script>
+<script type="module">
+try{
+  const THREE = await import('https://cdn.jsdelivr.net/npm/three@0.172.0/build/three.module.js');
+  const [{OrbitControls}, {GLTFLoader}] = await Promise.all([
+    import('https://cdn.jsdelivr.net/npm/three@0.172.0/examples/jsm/controls/OrbitControls.js'),
+    import('https://cdn.jsdelivr.net/npm/three@0.172.0/examples/jsm/loaders/GLTFLoader.js'),
+  ]);
+  const gltfLoader = new GLTFLoader();
+  const petalGeometries = new Map();
+  const petalMaterials = new Map();
+  const leafGeometries = new Map();
+  const leafMaterials = new Map();
+  const stemMaterials = new Map();
+  const upAxis = new THREE.Vector3(0,1,0);
+
+  function makeBotanicalTexture(kind){
+    const canvas=document.createElement('canvas');
+    canvas.width=128;canvas.height=256;
+    const ctx=canvas.getContext('2d');
+    ctx.fillStyle='#ffffff';ctx.fillRect(0,0,canvas.width,canvas.height);
+    const gradient=ctx.createLinearGradient(64,256,64,0);
+    if(kind==='leaf'){
+      gradient.addColorStop(0,'rgba(100,125,83,.15)');
+      gradient.addColorStop(.42,'rgba(255,255,255,.02)');
+      gradient.addColorStop(1,'rgba(72,105,66,.16)');
+    }else{
+      gradient.addColorStop(0,'rgba(255,233,200,.22)');
+      gradient.addColorStop(.18,'rgba(255,255,255,.02)');
+      gradient.addColorStop(1,'rgba(136,70,85,.12)');
+    }
+    ctx.fillStyle=gradient;ctx.fillRect(0,0,canvas.width,canvas.height);
+    ctx.lineWidth=1;
+    ctx.strokeStyle=kind==='leaf'?'rgba(48,85,50,.18)':'rgba(126,69,82,.12)';
+    ctx.beginPath();ctx.moveTo(64,250);ctx.quadraticCurveTo(62,126,64,6);ctx.stroke();
+    for(let i=0;i<9;i++){
+      const t=(i+1)/10,y=250-t*238,spread=6+Math.sin(t*Math.PI)*42;
+      for(const side of [-1,1]){
+        ctx.beginPath();ctx.moveTo(64,y);
+        ctx.quadraticCurveTo(64+side*spread*.46,y-4,64+side*spread,y-11);
+        ctx.stroke();
+      }
+    }
+    const texture=new THREE.CanvasTexture(canvas);
+    texture.colorSpace=THREE.SRGBColorSpace;
+    texture.wrapS=texture.wrapT=THREE.ClampToEdgeWrapping;
+    return texture;
+  }
+  const petalTexture=makeBotanicalTexture('petal');
+  const leafTexture=makeBotanicalTexture('leaf');
+
+  function colorFromFlower(entry){
+    const leafColors={
+      leaf_simple:'#5B8A5F',leaf_dark:'#3F6B45',leaf_pale:'#9DBBA0',
+      leaf_fern:'#5B8A5F',leaf_fern_dark:'#3F6B45',leaf_eucalyptus_blue:'#7FA6A0',
+      leaf_seeded_euc:'#8FAE9B',leaf_monstera_pale:'#6B9E71',leaf_palm:'#3F7A4A',
+      leaf_fan_palm:'#4E8F5A',leaf_ivy:'#4E6E54',leaf_ivy_pale:'#8FAE9B',
+      leaf_olive:'#8A9A6B',leaf_ruscus:'#3F6B45',leaf_ruscus_pale:'#6B9E71',
+    };
+    if(leafColors[entry.id]) return leafColors[entry.id];
+    const variantColors={
+      rose_coral:'#E85C4A',rose_black:'#3A1F26',tulip_black:'#3A2A3E',
+      sunflower_deep:'#E8632B',sunflower_pale:'#F5E29B',
+      carn_purple:'#8B6BB1',orchid_purple:'#8B5FA8',orchid_magenta:'#B1276B',
+      peony_blush:'#F2C7CE',peony_coral:'#F2896B',peony_magenta:'#C4406F',
+      ranun_coral:'#F2896B',hydrangea_blue:'#7FA6D6',iris_blue:'#3E6FA8',
+      delphinium_blue:'#5A87C7',wildflower_blue:'#6B9BD6',wildflower_coral:'#F2896B',
+      gardenia_cream:'#FBF8F2',
+    };
+    if(variantColors[entry.id]) return variantColors[entry.id];
+    const colorByVariant={
+      red:'#C4243B',pink:'#E8879A',white:'#F7F3EC',yellow:'#F2C230',
+      peach:'#F2A679',lavender:'#B79FD1',burgundy:'#6E1F35',
+      purple:'#7A5A9E',orange:'#E8712B',blue:'#3E6FA8',coral:'#F2896B',
+      magenta:'#C4406F',blush:'#F2C7CE',classic:'#F2C230',
+      pale:'#F5E29B',cream:'#FBF3E4',black:'#3A2A3E',
+    };
+    const variant=entry.id.split('_').pop();
+    if(colorByVariant[variant]) return colorByVariant[variant];
+    const markup = entry.svg();
+    const matches = markup.match(/(?:fill|stop-color)="(#[0-9a-f]{3,8})"/ig) || [];
+    const counts = new Map();
+    for(const match of matches){
+      const hex = match.match(/#([0-9a-f]{3,8})/i)?.[0].toLowerCase();
+      if(hex) counts.set(hex,(counts.get(hex)||0)+1);
+    }
+    return [...counts.entries()].sort((a,b)=>b[1]-a[1])[0]?.[0] || '#e8879a';
+  }
+
+  function baseFlowerProfile(entry){
+    const name = entry.name.toLowerCase();
+    if(entry.cat==='Leaf') return {leaf:true};
+    if(name.includes('sunflower')) return {rings:[[28,.62,.24,.05],[22,.45,.2,.08]],center:'#694322',seeds:true};
+    if(name.includes('tulip')) return {rings:[[6,.52,.23,.2],[3,.4,.18,.27]],center:'#dda24c',cup:true};
+    if(name.includes('lily') || name.includes('amaryllis') || name.includes('iris')) return {rings:[[6,.64,.19,.04],[3,.48,.16,.1]],center:'#e4ae43',stamens:true};
+    if(name.includes('orchid')) return {rings:[[5,.5,.25,.13],[3,.32,.2,.16]],center:'#f0c64c'};
+    if(name.includes('carnation') || name.includes('chrysanthemum') || name.includes('marigold')) return {rings:[[20,.49,.15,.1],[18,.38,.14,.12],[14,.27,.12,.1]],center:'#d29b4d'};
+    if(name.includes('peony') || name.includes('ranunculus') || name.includes('gardenia') || name.includes('camellia') || name.includes('rose')) return {rings:[[12,.53,.25,.13],[11,.42,.22,.16],[9,.31,.19,.18],[7,.2,.15,.18]],center:'#dda958'};
+    if(name.includes('hydrangea')) return {rings:[[8,.34,.15,.12],[6,.28,.13,.16],[4,.2,.1,.15]],center:'#f0d47a'};
+    if(name.includes('calla')) return {rings:[[1,.56,.27,.2],[1,.44,.24,.22]],center:'#e5b343',cup:true};
+    if(name.includes('poppy') || name.includes('anemone')) return {rings:[[7,.54,.25,.06],[7,.42,.23,.08]],center:'#342630',seeds:true};
+    if(name.includes('daisy') || name.includes('gerbera') || name.includes('cosmos') || name.includes('aster') || name.includes('buttercup') || name.includes('forget-me-not') || name.includes('wildflower')) return {rings:[[18,.54,.12,.04],[16,.43,.1,.05]],center:'#e5b92e'};
+    if(name.includes('protea') || name.includes('dahlia') || name.includes('zinnia')) return {rings:[[18,.56,.13,.1],[16,.44,.13,.12],[12,.32,.12,.14]],center:'#b9854a'};
+    if(name.includes('freesia') || name.includes('alstroemeria') || name.includes('sweet pea') || name.includes('magnolia') || name.includes('hibiscus')) return {rings:[[6,.53,.2,.1],[4,.38,.17,.13]],center:'#e8c34d',stamens:true};
+    if(name.includes('lavender') || name.includes('hyacinth') || name.includes('snapdragon') || name.includes('foxglove') || name.includes('delphinium') || name.includes('baby') || name.includes('queen anne') || name.includes('star of bethlehem') || name.includes('waxflower') || name.includes('statice') || name.includes('bird of paradise')) return {rings:[[8,.34,.13,.08],[6,.25,.1,.1]],center:'#e7d4a0'};
+    return {rings:[[10,.47,.18,.1],[8,.34,.15,.12],[6,.23,.12,.12]],center:'#e2b64b'};
+  }
+
+  function flowerProfile(entry){
+    const profile=baseFlowerProfile(entry);
+    const name=entry.name.toLowerCase();
+    profile.shape=name.includes('carnation') || name.includes('chrysanthemum') ? 'ruffled'
+      : name.includes('sunflower') || name.includes('daisy') || name.includes('gerbera') ? 'narrow'
+      : name.includes('tulip') || name.includes('rose') || name.includes('peony') ? 'cupped'
+      : name.includes('lily') || name.includes('iris') || name.includes('dahlia') ? 'pointed'
+      : name.includes('orchid') || name.includes('magnolia') || name.includes('hibiscus') ? 'orchid'
+      : name.includes('calla') ? 'calla'
+      : name.includes('hydrangea') || name.includes('poppy') ? 'round'
+      : 'rounded';
+    return profile;
+  }
+
+  function makePetalGeometry(length,width,cup,shape='rounded'){
+    const key=`${length}|${width}|${cup}|${shape}`;
+    if(petalGeometries.has(key)) return petalGeometries.get(key);
+    const geometry=new THREE.BufferGeometry();
+    const rows=18,cols=10,thickness=.022;
+    const surfaceCount=(rows+1)*(cols+1);
+    const positions=[],colors=[],uvs=[],indices=[];
+    for(const side of [1,-1]){
+      const start=side===1?0:surfaceCount;
+      for(let i=0;i<=rows;i++){
+        const t=i/rows;
+        const baseWidth=Math.pow(Math.sin(Math.PI*Math.pow(t,.9)),.58);
+        const profileScale=shape==='narrow' ? .74+.26*(1-t)
+          : shape==='pointed' ? 1.12-.34*t
+          : shape==='ruffled' ? 1+.11*Math.sin(t*31)*t
+          : shape==='orchid' ? .92+.13*Math.sin(t*Math.PI)
+          : shape==='calla' ? .82+.28*t
+          : shape==='round' ? .88+.12*Math.sin(t*Math.PI)
+          : .9+.1*t;
+        const halfWidth=width*baseWidth*profileScale;
+        for(let j=0;j<=cols;j++){
+          const across=j/cols*2-1;
+          const edgeCurl=Math.pow(Math.abs(across),2)*.028;
+          const fold=(1-Math.abs(across))*.018*Math.sin(Math.PI*t);
+          const ripple=shape==='ruffled' ? Math.sin(t*34+across*3)*.008*Math.abs(across) : 0;
+          const surface=cup*t*t+Math.sin(Math.PI*t)*.028+fold+edgeCurl+ripple;
+          positions.push(across*halfWidth,t*length,side*(surface-thickness/2));
+          const edgeShade=1-Math.pow(Math.abs(across),1.4)*.13;
+          const tipShade=1-t*.075;
+          const veinGlow=.035*Math.exp(-Math.abs(across)*18)*Math.sin(Math.PI*t);
+          const fineVariation=.012*Math.sin(t*19+across*5+length*11);
+          const pigment=(edgeShade*tipShade+veinGlow+fineVariation)*(side===1?1:.84);
+          colors.push(pigment,pigment*(.99+.015*Math.sin(t*Math.PI)),pigment*(1.015-.02*t));
+          uvs.push((across+1)*.5,1-t);
+        }
+      }
+      for(let i=0;i<rows;i++){
+        for(let j=0;j<cols;j++){
+          const a=start+i*(cols+1)+j,b=a+cols+1,c=b+1,d=a+1;
+          if(side===1) indices.push(a,b,d,b,c,d);
+          else indices.push(a,d,b,b,d,c);
+        }
+      }
+    }
+    const addEdge=(a,b)=>{
+      const backA=a+surfaceCount,backB=b+surfaceCount;
+      indices.push(a,b,backA,b,backB,backA);
+    };
+    for(let i=0;i<rows;i++){
+      addEdge(i*(cols+1),(i+1)*(cols+1));
+      addEdge(i*(cols+1)+cols,(i+1)*(cols+1)+cols);
+    }
+    for(let j=0;j<cols;j++){
+      addEdge(j,j+1);
+      addEdge(rows*(cols+1)+j,rows*(cols+1)+j+1);
+    }
+    geometry.setAttribute('position',new THREE.Float32BufferAttribute(positions,3));
+    geometry.setAttribute('color',new THREE.Float32BufferAttribute(colors,3));
+    geometry.setAttribute('uv',new THREE.Float32BufferAttribute(uvs,2));
+    geometry.setIndex(indices);
+    geometry.computeVertexNormals();
+    geometry.userData.shared=true;
+    petalGeometries.set(key,geometry);
+    return geometry;
+  }
+
+  function petalMaterial(color){
+    if(!petalMaterials.has(color)){
+      petalMaterials.set(color,new THREE.MeshPhysicalMaterial({
+        color, map:petalTexture, vertexColors:true, side:THREE.DoubleSide, roughness:.54, metalness:0,
+        clearcoat:.06, sheen:.32, sheenRoughness:.68,
+      }));
+    }
+    return petalMaterials.get(color);
+  }
+
+  function makeLeafGeometry(length=.58,width=.17){
+    const key=`${length}|${width}`;
+    if(leafGeometries.has(key)) return leafGeometries.get(key);
+    const geometry=new THREE.BufferGeometry();
+    const rows=16,cols=8,thickness=.012;
+    const surfaceCount=(rows+1)*(cols+1);
+    const positions=[],uvs=[],indices=[];
+    for(const side of [1,-1]){
+      const start=side===1?0:surfaceCount;
+      for(let i=0;i<=rows;i++){
+        const t=i/rows,half=width*Math.pow(Math.sin(Math.PI*t),.78);
+        for(let j=0;j<=cols;j++){
+          const across=j/cols*2-1;
+          const ridge=(1-Math.abs(across))*.052;
+          const curve=Math.sin(t*Math.PI)*.032+Math.sin(t*Math.PI*2)*.008;
+          positions.push(across*half,t*length,side*(ridge+curve-thickness/2));
+          uvs.push((across+1)*.5,1-t);
+        }
+      }
+      for(let i=0;i<rows;i++){
+        for(let j=0;j<cols;j++){
+          const a=start+i*(cols+1)+j,b=a+cols+1;
+          if(side===1) indices.push(a,b,a+1,b,b+1,a+1);
+          else indices.push(a,a+1,b,b,a+1,b+1);
+        }
+      }
+    }
+    const addEdge=(a,b)=>indices.push(a,b,a+surfaceCount,b,b+surfaceCount,a+surfaceCount);
+    for(let i=0;i<rows;i++){
+      addEdge(i*(cols+1),(i+1)*(cols+1));
+      addEdge(i*(cols+1)+cols,(i+1)*(cols+1)+cols);
+    }
+    for(let j=0;j<cols;j++){
+      addEdge(j,j+1);
+      addEdge(rows*(cols+1)+j,rows*(cols+1)+j+1);
+    }
+    geometry.setAttribute('position',new THREE.Float32BufferAttribute(positions,3));
+    geometry.setAttribute('uv',new THREE.Float32BufferAttribute(uvs,2));
+    geometry.setIndex(indices);
+    geometry.computeVertexNormals();
+    geometry.userData.shared=true;
+    leafGeometries.set(key,geometry);
+    return geometry;
+  }
+
+  function getLeafMaterial(color){
+    if(!leafMaterials.has(color)) leafMaterials.set(color,new THREE.MeshStandardMaterial({color,map:leafTexture,side:THREE.DoubleSide,roughness:.7}));
+    return leafMaterials.get(color);
+  }
+
+  function getStemMaterial(color){
+    if(!stemMaterials.has(color)) stemMaterials.set(color,new THREE.MeshStandardMaterial({color,roughness:.74,vertexColors:true}));
+    return stemMaterials.get(color);
+  }
+
+  function tube(points,radius,material,segments=16){
+    const curve=new THREE.CatmullRomCurve3(points);
+    const mesh=new THREE.Mesh(new THREE.TubeGeometry(curve,segments,radius,5,false),material);
+    mesh.geometry.userData.owned=true;
+    mesh.userData.ownedGeometry=true;
+    return mesh;
+  }
+
+  function taperedStem(points,radius,material,segments=22){
+    const curve=new THREE.CatmullRomCurve3(points);
+    const frames=curve.computeFrenetFrames(segments,false);
+    const radialSegments=7,positions=[],colors=[],uvs=[],indices=[];
+    for(let i=0;i<=segments;i++){
+      const t=i/segments,center=curve.getPointAt(t);
+      const stemRadius=radius*(1-.38*t)*(1+.045*Math.sin(t*21));
+      for(let j=0;j<=radialSegments;j++){
+        const angle=j/radialSegments*Math.PI*2;
+        const normal=frames.normals[i].clone().multiplyScalar(Math.cos(angle))
+          .addScaledVector(frames.binormals[i],Math.sin(angle));
+        const vertex=center.clone().addScaledVector(normal,stemRadius);
+        positions.push(vertex.x,vertex.y,vertex.z);
+        const shade=.91+.07*Math.cos(angle*2+t*9);
+        colors.push(shade,shade*1.04,shade*.9);
+        uvs.push(j/radialSegments,t);
+      }
+    }
+    for(let i=0;i<segments;i++){
+      for(let j=0;j<radialSegments;j++){
+        const a=i*(radialSegments+1)+j,b=a+radialSegments+1;
+        indices.push(a,a+1,b,b,a+1,b+1);
+      }
+    }
+    const geometry=new THREE.BufferGeometry();
+    geometry.setAttribute('position',new THREE.Float32BufferAttribute(positions,3));
+    geometry.setAttribute('color',new THREE.Float32BufferAttribute(colors,3));
+    geometry.setAttribute('uv',new THREE.Float32BufferAttribute(uvs,2));
+    geometry.setIndex(indices);geometry.computeVertexNormals();geometry.userData.owned=true;
+    const mesh=new THREE.Mesh(geometry,material);
+    mesh.castShadow=true;
+    return mesh;
+  }
+
+  function makeVeins(length,width,color){
+    const points=[];
+    points.push(new THREE.Vector3(0,length*.06,.047),new THREE.Vector3(0,length*.94,.047));
+    for(const side of [-1,1]){
+      for(const t of [.28,.45,.62,.78]){
+        const half=width*Math.pow(Math.sin(Math.PI*t),.82);
+        const startX=side*width*.025;
+        const endX=side*half*.72;
+        const endY=length*(t+.08);
+        points.push(new THREE.Vector3(startX,length*t,.047),new THREE.Vector3(endX,endY,.03));
+      }
+    }
+    const geometry=new THREE.BufferGeometry().setFromPoints(points);
+    geometry.userData.owned=true;
+    const veins=new THREE.LineSegments(geometry,new THREE.LineBasicMaterial({color,transparent:true,opacity:.43}));
+    veins.userData.ownedGeometry=true;
+    veins.userData.ownedMaterial=true;
+    return veins;
+  }
+
+  function addLeaf(parent,position,direction,color,size=1){
+    const length=.56*size,width=.17*size;
+    const leaf=new THREE.Group();
+    leaf.position.copy(position);
+    leaf.quaternion.setFromUnitVectors(upAxis,direction.clone().normalize());
+    const blade=new THREE.Mesh(makeLeafGeometry(length,width),getLeafMaterial(color));
+    blade.castShadow=true;
+    leaf.add(blade,makeVeins(length,width,new THREE.Color(color).multiplyScalar(.52)));
+    parent.add(leaf);
+    return leaf;
+  }
+
+  function addNaturalLeaves(group,base,head,color,seed,isLeaf=false){
+    const positions=isLeaf?[.18,.34,.5,.66,.82]:[.34,.57,.76];
+    positions.forEach((t,index)=>{
+      const along=base.clone().lerp(head,t);
+      const angle=seed*2.399+index*2.42;
+      const side=index%2===0?1:-1;
+      const direction=new THREE.Vector3(Math.cos(angle)*.78*side,.5+Math.sin(t*Math.PI)*.26,Math.sin(angle)*.66);
+      const leaf=addLeaf(group,along,direction,color,isLeaf ? .78 : 1);
+      leaf.userData.sway={phase:seed*.63+index,amount:.05,baseRotation:leaf.rotation.z};
+    });
+  }
+
+  function makeFlowerHead(entry,color,flowerGroup,seed){
+    const profile=flowerProfile(entry);
+    const petalColor=new THREE.Color(color);
+    const sepalGeometry=makePetalGeometry(.22,.055,.035,'pointed');
+    const sepals=new THREE.InstancedMesh(sepalGeometry,getLeafMaterial('#3f7146'),5);
+    const sepalMatrix=new THREE.Matrix4(),sepalPosition=new THREE.Vector3(),sepalRotation=new THREE.Quaternion(),sepalScale=new THREE.Vector3(.82,.82,.82);
+    for(let i=0;i<5;i++){
+      const angle=i*Math.PI*2/5+seed*.18;
+      sepalPosition.set(Math.sin(angle)*.035,Math.cos(angle)*.035,-.045);
+      sepalRotation.setFromAxisAngle(new THREE.Vector3(0,0,1),-angle);
+      sepalMatrix.compose(sepalPosition,sepalRotation,sepalScale);
+      sepals.setMatrixAt(i,sepalMatrix);
+    }
+    flowerGroup.add(sepals);
+    profile.rings.forEach((ring,layer)=>{
+      const [count,length,width,cup]=ring;
+      const geometry=makePetalGeometry(length,width,cup,profile.shape);
+      const petals=new THREE.InstancedMesh(geometry,petalMaterial(color),count);
+      petals.castShadow=true;
+      petals.receiveShadow=false;
+      petals.scale.setScalar(.001);
+      petals.userData.bloomLayer=layer;
+      petals.userData.bloomDelay=Math.max(0,seed-1)*35+layer*90;
+      petals.userData.grow={start:performance.now()+petals.userData.bloomDelay,target:1,duration:640};
+      petals.userData.bloomPulse={baseScale:1,phase:seed*.77+layer*.93,amount:.014,speed:.00125};
+      const matrix=new THREE.Matrix4(),position=new THREE.Vector3(),quaternion=new THREE.Quaternion(),scale=new THREE.Vector3();
+      for(let i=0;i<count;i++){
+        const variation=Math.sin(seed*13+i*5.17+layer*7)*.09;
+        const angle=(i/count)*Math.PI*2+layer*.38+variation*.35;
+        const radial=.025+layer*.018;
+        position.set(Math.sin(angle)*radial,Math.cos(angle)*radial,layer*.018+variation*.035);
+        quaternion.setFromAxisAngle(new THREE.Vector3(0,0,1),-angle);
+        scale.set(1+variation,1+variation*.7,1);
+        matrix.compose(position,quaternion,scale);
+        petals.setMatrixAt(i,matrix);
+        const shade=layer%2===0 ? .97 : 1.035;
+        const tint=petalColor.clone().multiplyScalar(shade*(.95+((i%3)*.035)));
+        petals.setColorAt(i,tint);
+      }
+      flowerGroup.add(petals);
+    });
+    const centerRadius=profile.seeds ? .15 : .105;
+    const center=new THREE.Mesh(
+      new THREE.SphereGeometry(centerRadius,16,12),
+      new THREE.MeshStandardMaterial({color:profile.center,roughness:.8})
+    );
+    center.geometry.userData.owned=true;
+    center.material.userData.owned=true;
+    center.position.z=.13;
+    center.scale.set(1,1,.62);
+    center.castShadow=true;
+    flowerGroup.add(center);
+    {
+      const seedGeometry=new THREE.SphereGeometry(.018,5,4);
+      const seedColor=profile.seeds?'#b88740':new THREE.Color(profile.center).multiplyScalar(.62);
+      const seedMaterial=new THREE.MeshStandardMaterial({color:seedColor,roughness:.86});
+      seedGeometry.userData.owned=true;seedMaterial.userData.owned=true;
+      const count=profile.seeds?42:18;
+      const seeds=new THREE.InstancedMesh(seedGeometry,seedMaterial,count);
+      const matrix=new THREE.Matrix4(),position=new THREE.Vector3(),rotation=new THREE.Quaternion(),scale=new THREE.Vector3(.75,.75,.75);
+      for(let i=0;i<count;i++){
+        const r=.012+centerRadius*(profile.seeds ? .76 : .66)*Math.sqrt((i+.5)/count),angle=i*2.399+seed;
+        position.set(Math.cos(angle)*r,Math.sin(angle)*r,.13+centerRadius*.62+.014);
+        rotation.identity(); matrix.compose(position,rotation,scale); seeds.setMatrixAt(i,matrix);
+      }
+      flowerGroup.add(seeds);
+    }
+    if(profile.stamens){
+      const goldMaterial=new THREE.MeshStandardMaterial({color:'#efc85e',roughness:.52});
+      goldMaterial.userData.owned=true;
+      for(let i=0;i<5;i++){
+        const angle=i*2.4+seed;
+        const end=new THREE.Vector3(Math.cos(angle)*.16,Math.sin(angle)*.16,.33);
+        flowerGroup.add(tube([new THREE.Vector3(0,0,.12),end],.009,goldMaterial,7));
+        const anther=new THREE.Mesh(new THREE.SphereGeometry(.027,7,6),goldMaterial);
+        anther.geometry.userData.owned=true;
+        anther.position.copy(end);
+        flowerGroup.add(anther);
+      }
+    }
+  }
+
+  function makePlant(entry,stem,index,root){
+    const plant=new THREE.Group();
+    plant.userData.stemUid=stem.uid;
+    const isLeaf=entry.cat==='Leaf';
+    const color=colorFromFlower(entry);
+    const leafColor=isLeaf?color:'#47784e';
+    const x=(Number(stem.x||50)-50)*.052;
+    const y=2.15-(Number(stem.y||58)/100)*2.25;
+    const depth=(Math.min(15,Number(stem.z)||index)-7)*.035;
+    const head=new THREE.Vector3(x,y,depth);
+    const base=new THREE.Vector3(x*.16,-2.16,depth*.25);
+    const stemColor=isLeaf?new THREE.Color(color).multiplyScalar(.7).getStyle():'#4f8257';
+    plant.add(taperedStem([
+      base,
+      new THREE.Vector3(base.x*.62+head.x*.38,-1.15,depth*.2),
+      new THREE.Vector3(head.x*.72,head.y-.42,depth*.62),
+      new THREE.Vector3(head.x,head.y-.08,depth),
+    ],isLeaf ? .018 : .026,getStemMaterial(stemColor),22));
+    addNaturalLeaves(plant,base,head,leafColor,index+1,isLeaf);
+    if(!isLeaf){
+      const bloom=new THREE.Group();
+      bloom.position.copy(head);
+      bloom.scale.setScalar(.001);
+      bloom.userData.bloomHead=true;
+      bloom.userData.bloomScale=Math.max(.4,Math.min(2.2,(Number(stem.scale)||100)/100));
+      bloom.userData.bloomDelay=index*35;
+      bloom.userData.grow={start:performance.now()+bloom.userData.bloomDelay,target:bloom.userData.bloomScale,duration:760};
+      bloom.userData.bloomPulse={baseScale:bloom.userData.bloomScale,phase:(index+1)*1.13,amount:.012,speed:.0011};
+      bloom.rotation.set(.08+Math.sin(index*4.2)*.15,Math.sin(index*7.1)*.18,(Number(stem.rot)||0)*Math.PI/180);
+      makeFlowerHead(entry,color,bloom,index+1);
+      plant.add(bloom);
+    }
+    if(entry.modelUrl){
+      gltfLoader.load(entry.modelUrl,gltf=>{
+        gltf.scene.position.copy(head);
+        gltf.scene.scale.setScalar(.72);
+        plant.add(gltf.scene);
+      },undefined,error=>console.error(`Could not load flower model for ${entry.name}`,error));
+    }
+    plant.userData.sway={phase:index*1.83,amount:isLeaf ? .02 : .022,baseRotation:plant.rotation.z};
+    root.add(plant);
+  }
+
+  function makePaperTexture(wrapper){
+    const canvas=document.createElement('canvas');
+    canvas.width=512; canvas.height=512;
+    const ctx=canvas.getContext('2d');
+    ctx.fillStyle=wrapper.color; ctx.fillRect(0,0,512,512);
+    ctx.globalAlpha=.22;
+    ctx.strokeStyle=wrapper.accent || '#ffffff';
+    if(wrapper.pattern==='dots'){
+      for(let y=24;y<512;y+=58) for(let x=24;x<512;x+=58){ctx.beginPath();ctx.arc(x,y,9,0,Math.PI*2);ctx.fillStyle=wrapper.accent;ctx.fill();}
+    }else if(wrapper.pattern==='stripes'){
+      ctx.lineWidth=16;
+      for(let x=-512;x<1024;x+=72){ctx.beginPath();ctx.moveTo(x,0);ctx.lineTo(x+190,512);ctx.stroke();}
+    }else if(wrapper.pattern==='floral'){
+      for(let y=30;y<512;y+=112) for(let x=28;x<512;x+=112){
+        ctx.beginPath();ctx.arc(x,y,8,0,Math.PI*2);ctx.fillStyle=wrapper.accent;ctx.fill();
+        for(let p=0;p<5;p++){const a=p*Math.PI*2/5;ctx.beginPath();ctx.ellipse(x+Math.cos(a)*14,y+Math.sin(a)*14,5,10,a,0,Math.PI*2);ctx.fill();}
+      }
+    }
+    ctx.globalAlpha=.07;
+    for(let i=0;i<1000;i++){
+      const shade=i%2?'#ffffff':'#725d4b';
+      ctx.fillStyle=shade;ctx.fillRect((i*73)%512,(i*139)%512,1+(i%3),1);
+    }
+    ctx.globalAlpha=.09;
+    for(let i=0;i<320;i++){
+      const x=(i*97)%512,y=(i*173)%512;
+      ctx.strokeStyle=i%2?'#ffffff':'#725d4b';
+      ctx.lineWidth=.6;ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(x+2+(i%5),y-1+(i%3));ctx.stroke();
+    }
+    const texture=new THREE.CanvasTexture(canvas);
+    texture.colorSpace=THREE.SRGBColorSpace;
+    texture.wrapS=texture.wrapT=THREE.RepeatWrapping;
+    texture.repeat.set(1,1);
+    return texture;
+  }
+
+  function makeWrapperGeometry(radiusTop,radiusBottom,height,segments=56,offset=0){
+    const positions=[],uvs=[],indices=[],rows=16,thickness=.016;
+    const surfaceCount=(rows+1)*(segments+1);
+    for(const side of [1,-1]){
+      const start=side===1?0:surfaceCount;
+      for(let row=0;row<=rows;row++){
+        const t=row/rows,y=-height*t,radius=radiusTop*(1-t)+radiusBottom*t;
+        for(let i=0;i<=segments;i++){
+          const angle=i/segments*Math.PI*2;
+          const wave=Math.sin(angle*7+offset)*.035*(1-t*.7)+Math.sin(angle*13+offset)*.012;
+          const r=radius+wave+side*thickness*.5;
+          positions.push(Math.cos(angle)*r,y,Math.sin(angle)*r);
+          uvs.push(i/segments,t);
+        }
+      }
+      for(let row=0;row<rows;row++){
+        for(let i=0;i<segments;i++){
+          const a=start+row*(segments+1)+i,b=a+segments+1;
+          if(side===1) indices.push(a,b,a+1,b,b+1,a+1);
+          else indices.push(a,a+1,b,b,a+1,b+1);
+        }
+      }
+    }
+    const bridge=(a,b)=>{
+      const innerA=a+surfaceCount,innerB=b+surfaceCount;
+      indices.push(a,b,innerA,b,innerB,innerA);
+    };
+    for(let i=0;i<segments;i++){
+      bridge(i,i+1);
+      bridge(rows*(segments+1)+i,rows*(segments+1)+i+1);
+    }
+    for(let row=0;row<rows;row++){
+      bridge(row*(segments+1),(row+1)*(segments+1));
+      bridge(row*(segments+1)+segments,(row+1)*(segments+1)+segments);
+    }
+    const geometry=new THREE.BufferGeometry();
+    geometry.setAttribute('position',new THREE.Float32BufferAttribute(positions,3));
+    geometry.setAttribute('uv',new THREE.Float32BufferAttribute(uvs,2));
+    geometry.setIndex(indices);geometry.computeVertexNormals();
+    geometry.userData.owned=true;
+    return geometry;
+  }
+
+  function makePaperGroup(wrapper,root,state){
+    const x=(Number(state.wrapperX||50)-50)*.035;
+    const scale=Math.max(.6,Math.min(1.8,(Number(state.wrapperScale)||100)/100));
+    const paper=new THREE.Group();
+    paper.position.set(x,-.25+(50-Number(state.wrapperY||50))*.02,.04);
+    paper.rotation.y=(Number(state.wrapperRot)||0)*Math.PI/180;
+    paper.scale.setScalar(scale);
+    paper.userData.componentType='wrapper';
+    const texture=makePaperTexture(wrapper);
+    const glossy=wrapper.id==='wrap_gold_shimmer'||wrapper.id==='wrap_rosegold';
+    const paperFinish={
+      map:texture,bumpMap:texture,bumpScale:.006,color:'#ffffff',
+      roughness:glossy ? .48 : .84,metalness:wrapper.id==='wrap_gold_shimmer' ? .1 : .015,
+      clearcoat:glossy ? .22 : .035,clearcoatRoughness:.38,side:THREE.DoubleSide,
+    };
+    const backMaterial=new THREE.MeshPhysicalMaterial(paperFinish);
+    const frontMaterial=new THREE.MeshPhysicalMaterial({...paperFinish,roughness:glossy ? .44 : .8});
+    backMaterial.userData.owned=true;backMaterial.userData.ownedTexture=true;
+    frontMaterial.userData.owned=true;
+    const back=new THREE.Mesh(makeWrapperGeometry(1.2,.13,2.0,56,.7),backMaterial);
+    back.position.z=-.11;back.scale.set(1.045,1.02,1.045);back.castShadow=true;back.receiveShadow=true;
+    paper.add(back);
+    const front=new THREE.Mesh(makeWrapperGeometry(1.12,.11,1.94,56,1.6),frontMaterial);
+    front.position.z=.08;front.castShadow=true;front.receiveShadow=true;
+    paper.add(front);
+    const panelMaterial=new THREE.MeshStandardMaterial({color:new THREE.Color(wrapper.color).multiplyScalar(.9),roughness:.9,side:THREE.DoubleSide});
+    panelMaterial.userData.owned=true;
+    for(let i=0;i<5;i++){
+      const fold=new THREE.Mesh(makeWrapperGeometry(.36,.018,1.65,14,i*1.7),panelMaterial);
+      fold.rotation.y=i*Math.PI*2/5+.28;
+      fold.position.y=-.12;
+      fold.position.z=.1;
+      paper.add(fold);
+    }
+    const rim=new THREE.Mesh(new THREE.TorusGeometry(1.13,.035,6,64),new THREE.MeshStandardMaterial({color:new THREE.Color(wrapper.color).multiplyScalar(1.12),roughness:.8}));
+    rim.geometry.userData.owned=true;
+    rim.rotation.x=Math.PI/2;rim.position.y=-.02;rim.position.z=.01;rim.scale.x=1;rim.castShadow=true;
+    rim.material.userData.owned=true;
+    paper.add(rim);
+    root.add(paper);
+    return {paper,x,scale};
+  }
+
+  function ribbonStrip(points,width,material){
+    const curve=new THREE.CatmullRomCurve3(points);
+    const steps=36,thickness=.018,positions=[],uvs=[],indices=[];
+    for(let i=0;i<=steps;i++){
+      const t=i/steps,p=curve.getPoint(t),tangent=curve.getTangent(t).normalize();
+      const side=new THREE.Vector3(-tangent.y,tangent.x,.08).normalize();
+      const normal=tangent.clone().cross(side).normalize();
+      const half=width*(.78+.22*Math.sin(t*Math.PI));
+      const fold=Math.sin(t*Math.PI*4)*width*.12;
+      const center=p.addScaledVector(normal,fold);
+      const left=center.clone().addScaledVector(side,-half);
+      const right=center.clone().addScaledVector(side,half);
+      const front=normal.clone().multiplyScalar(thickness/2);
+      const back=front.clone().negate();
+      for(const vertex of [
+        left.clone().add(front),right.clone().add(front),
+        left.clone().add(back),right.clone().add(back),
+      ]){
+        positions.push(vertex.x,vertex.y,vertex.z);
+      }
+      uvs.push(t,0,t,1,t,0,t,1);
+    }
+    for(let i=0;i<steps;i++){
+      const a=i*4,b=a+4;
+      indices.push(a,b,a+1,a+1,b,b+1);
+      indices.push(a+3,b+3,a+2,a+2,b+3,b+2);
+      indices.push(a,a+2,b,a+2,b+2,b);
+      indices.push(a+1,b+1,a+3,a+3,b+1,b+3);
+    }
+    const geometry=new THREE.BufferGeometry();
+    geometry.setAttribute('position',new THREE.Float32BufferAttribute(positions,3));
+    geometry.setAttribute('uv',new THREE.Float32BufferAttribute(uvs,2));
+    geometry.setIndex(indices);geometry.computeVertexNormals();geometry.userData.owned=true;
+    const mesh=new THREE.Mesh(geometry,material);mesh.castShadow=true;mesh.receiveShadow=true;return mesh;
+  }
+
+  function makeBow(bow,root,state){
+    const factor=Math.max(.6,Math.min(1.6,(Number(state.bowScale)||100)/100));
+    const style=bow.style||'classic';
+    const bowGroup=new THREE.Group();
+    const wrapperY=-.25+(50-Number(state.wrapperY||50))*.02;
+    const wrapperScale=Math.max(.6,Math.min(1.8,(Number(state.wrapperScale)||100)/100));
+    const bowX=state.wrapperId?Number(state.wrapperX||50)+(Number(state.bowX||50)-50):Number(state.bowX||50);
+    const collarY=state.wrapperId?wrapperY-.87*wrapperScale-(Number(state.bowY||40)-40)*.02:(Number(state.bowY||40)/100*-.8);
+    const x=(bowX-50)*.035;
+    const z=state.wrapperId ? .94*wrapperScale : .35;
+    bowGroup.position.set(x,collarY,z);
+    bowGroup.scale.setScalar(factor);
+    bowGroup.userData.componentType='bow';
+    const satin=new THREE.MeshPhysicalMaterial({color:bow.color,roughness:style==='satin' ? .24 : .32,metalness:.015,clearcoat:.46,clearcoatRoughness:.28,sheen:.9,sheenRoughness:.4,specularIntensity:.72,side:THREE.DoubleSide});
+    satin.userData.owned=true;
+    const center=new THREE.Mesh(new THREE.SphereGeometry(.16,18,12),satin);
+    center.geometry.userData.owned=true;
+    center.scale.set(1.18,.78,.62);center.castShadow=true;bowGroup.add(center);
+    const left=[
+      new THREE.Vector3(-.12,.03,.02),new THREE.Vector3(-.34,.18,.015),new THREE.Vector3(-.67,.24,-.03),
+      new THREE.Vector3(-.82,.08,-.06),new THREE.Vector3(-.69,-.12,-.02),new THREE.Vector3(-.38,-.16,.03),new THREE.Vector3(-.12,-.03,.02),
+    ];
+    const right=left.map(point=>new THREE.Vector3(-point.x,point.y,point.z));
+    bowGroup.add(ribbonStrip(left,.105,satin),ribbonStrip(right,.105,satin));
+    const tailLength=style==='ribbon-tail' ? 1.32 : style==='satin' ? .72 : style==='layered' ? .94 : 1;
+    const tailLeft=[new THREE.Vector3(-.07,-.04,.01),new THREE.Vector3(-.19,-.25,.04),new THREE.Vector3(-.33,-.55,.02),new THREE.Vector3(-.23,-.76,-.02)].map(point=>new THREE.Vector3(point.x,point.y*tailLength,point.z));
+    const tailRight=[new THREE.Vector3(.07,-.04,.01),new THREE.Vector3(.2,-.25,.035),new THREE.Vector3(.36,-.5,.015),new THREE.Vector3(.3,-.7,-.02)].map(point=>new THREE.Vector3(point.x,point.y*tailLength,point.z));
+    bowGroup.add(ribbonStrip(tailLeft,.085,satin),ribbonStrip(tailRight,.085,satin));
+    if(style==='layered'){
+      const innerMaterial=new THREE.MeshPhysicalMaterial({color:new THREE.Color(bow.color).lerp(new THREE.Color('#ffffff'),.2),roughness:.3,clearcoat:.7,sheen:.75,side:THREE.DoubleSide});
+      innerMaterial.userData.owned=true;
+      bowGroup.add(
+        ribbonStrip(left.map(point=>new THREE.Vector3(point.x*.72,point.y*.72,point.z+.035)),.065,innerMaterial),
+        ribbonStrip(right.map(point=>new THREE.Vector3(point.x*.72,point.y*.72,point.z+.035)),.065,innerMaterial)
+      );
+    }
+    const knotBand=new THREE.Mesh(new THREE.TorusGeometry(.095,.025,7,22),satin);
+    knotBand.geometry.userData.owned=true;
+    knotBand.position.set(0,0,.1);knotBand.scale.set(1.4,.72,.7);bowGroup.add(knotBand);
+    bowGroup.userData.sway={phase:2.4,amount:.018,baseRotation:bowGroup.rotation.z};
+    root.add(bowGroup);
+  }
+
+  function makeCardTexture(card,state){
+    const canvas=document.createElement('canvas');canvas.width=256;canvas.height=336;
+    const ctx=canvas.getContext('2d');
+    ctx.fillStyle=card.bg;ctx.fillRect(0,0,256,336);
+    ctx.strokeStyle='rgba(92,59,84,.25)';ctx.lineWidth=5;ctx.strokeRect(7,7,242,322);
+    ctx.fillStyle=card.accent;
+    for(let i=0;i<6;i++){
+      const x=42+(i%3)*86,y=60+Math.floor(i/3)*56;
+      if(card.motif==='heart'){
+        ctx.font='32px serif';ctx.fillText('♥',x-12,y+10);
+      }else if(card.motif==='leaf'){
+        ctx.beginPath();ctx.ellipse(x,y,8,22,Math.PI/4,0,Math.PI*2);ctx.fill();
+      }else if(card.motif==='stripe'){
+        ctx.fillRect(x-14,y-20,28,5);
+      }else{
+        ctx.beginPath();ctx.arc(x,y,7,0,Math.PI*2);ctx.fill();
+        ctx.beginPath();ctx.arc(x+14,y+9,4,0,Math.PI*2);ctx.fill();
+      }
+    }
+    ctx.textAlign='center';ctx.fillStyle='#5b3a55';
+    ctx.font='600 20px Georgia,serif';ctx.fillText((state.cardTo?`To ${state.cardTo}`:'With love').slice(0,25),128,228);
+    const note=(state.cardNote||'').trim();
+    ctx.font='italic 15px Georgia,serif';
+    const words=note.split(/\s+/);let line='',lines=[],y=256;
+    for(const word of words){
+      const test=line?`${line} ${word}`:word;
+      if(ctx.measureText(test).width>210 && line){lines.push(line);line=word;}else line=test;
+    }
+    if(line) lines.push(line);
+    lines.slice(0,2).forEach((value,i)=>ctx.fillText(value,128,y+i*19));
+    if(state.cardFrom){ctx.font='14px Georgia,serif';ctx.fillText(`— ${state.cardFrom}`.slice(0,28),128,310);}
+    const texture=new THREE.CanvasTexture(canvas);texture.colorSpace=THREE.SRGBColorSpace;return texture;
+  }
+
+  function makeCard(data,root){
+    const card=data.cards.find(item=>item.id===data.state.cardId);
+    if(!card) return;
+    const wrapperX=(Number(data.state.wrapperX||50)-50)*.035;
+    const wrapperScale=Math.max(.6,Math.min(1.8,(Number(data.state.wrapperScale)||100)/100));
+    const x=wrapperX+.42*wrapperScale+(Number(data.state.cardX||76)-76)*.012;
+    const y=(-.95+(50-Number(data.state.wrapperY||50))*.02)+(68-Number(data.state.cardY||68))*.018;
+    const z=data.state.wrapperId ? .98*wrapperScale : .48;
+    const texture=makeCardTexture(card,data.state);
+    const material=new THREE.MeshStandardMaterial({map:texture,roughness:.74,side:THREE.DoubleSide});
+    material.userData.owned=true;material.userData.ownedTexture=true;
+    const tag=new THREE.Mesh(new THREE.PlaneGeometry(.48,.62),material);
+    tag.geometry.userData.owned=true;
+    tag.userData.componentType='card';
+    tag.position.set(x,y,z);tag.rotation.set(-.04,-.04,-.08);tag.castShadow=true;root.add(tag);
+    const thread=tube([
+      new THREE.Vector3(x,y+.31,z),new THREE.Vector3(x-.04,y+.48,z+.04),
+      new THREE.Vector3(wrapperX,-.98,z+.04),
+    ],.012,new THREE.MeshStandardMaterial({color:'#a87950',roughness:.9}),20);
+    thread.material.userData.owned=true;root.add(thread);
+  }
+
+  function wrapperCatalog(data){
+    return data.wrappers.find(item=>item.id===data.state.wrapperId);
+  }
+
+  function clearBouquet(root){
+    while(root.children.length){
+      const child=root.children[0];
+      root.remove(child);
+      child.traverse?.(object=>{
+        if(object.geometry?.userData.owned) object.geometry.dispose();
+        if(object.material){
+          const materials=Array.isArray(object.material)?object.material:[object.material];
+          materials.forEach(material=>{
+            if(material.userData.ownedTexture) material.map?.dispose();
+            if(material.userData.owned) material.dispose();
+          });
+        }
+      });
+    }
+  }
+
+  function renderBouquet(sceneHost,data){
+    const {root,scene}=sceneHost;
+    clearBouquet(root);
+    const items=(data.state.stems||[]).slice(0,40);
+    items.forEach((stem,index)=>{
+      const flower=data.flowers[stem.flowerId];
+      if(flower) makePlant(flower,stem,index,root);
+    });
+    const wrapper=wrapperCatalog(data);
+    if(wrapper){
+      makePaperGroup(wrapper,root,data.state);
+      const bow=data.bows.find(item=>item.id===data.state.bowId);
+      if(bow) makeBow(bow,root,data.state);
+    }else{
+      const bow=data.bows.find(item=>item.id===data.state.bowId);
+      if(bow) makeBow(bow,root,data.state);
+    }
+    if(data.state.cardId) makeCard(data,root);
+    sceneHost.swayables=[];
+    root.traverse(object=>{
+      if(object.userData.sway || object.userData.grow || object.userData.bloomPulse) sceneHost.swayables.push(object);
+    });
+    sceneHost.lastData=data;
+    sceneHost.dirty=true;
+  }
+
+  function startBouquet3D(){
+    const data=window.BLOOMS_3D_DATA;
+    if(!data) return;
+    const hosts=['bouquetStage','sharePreviewStage','receivePreviewStage']
+      .map(id=>document.getElementById(id)).filter(Boolean);
+    hosts.forEach(host=>createSceneHost(host,data));
+    window.refreshBouquet3D=(id,stateData)=>{
+      const host=document.getElementById(id);
+      if(!host) return;
+      const fullData=stateData===data.state?data:{
+        state:stateData,flowers:data.flowers,wrappers:data.wrappers,bows:data.bows,cards:data.cards,
+      };
+      const sceneHost=host.__bouquet3D || createSceneHost(host,fullData);
+      if(sceneHost) renderBouquet(sceneHost,fullData);
+    };
+    window.addEventListener('bouquet:changed',()=>{
+      const host=document.getElementById('bouquetStage');
+      if(host?.__bouquet3D) renderBouquet(host.__bouquet3D,data);
+    });
+    const mainHost=document.getElementById('bouquetStage').__bouquet3D;
+    if(mainHost) renderBouquet(mainHost,data);
+    const pending=window.BLOOMS_3D_PENDING || {};
+    Object.entries(pending).forEach(([id,stateData])=>window.refreshBouquet3D(id,stateData));
+  }
+
+  let studioEnvironment=null;
+  let contactShadowTexture=null;
+  function getStudioEnvironment(){
+    if(studioEnvironment) return studioEnvironment;
+    const canvas=document.createElement('canvas');
+    canvas.width=256;canvas.height=128;
+    const ctx=canvas.getContext('2d');
+    const sky=ctx.createLinearGradient(0,0,0,128);
+    sky.addColorStop(0,'#827b78');sky.addColorStop(.42,'#e7ded4');sky.addColorStop(.72,'#b5a69c');sky.addColorStop(1,'#655f60');
+    ctx.fillStyle=sky;ctx.fillRect(0,0,256,128);
+    [[28,42,18,40],[125,34,32,28],[224,48,15,46]].forEach(([x,y,rx,ry])=>{
+      const panel=ctx.createRadialGradient(x,y,2,x,y,Math.max(rx,ry));
+      panel.addColorStop(0,'rgba(255,251,242,.85)');panel.addColorStop(1,'rgba(255,251,242,0)');
+      ctx.fillStyle=panel;ctx.fillRect(x-rx,y-ry,rx*2,ry*2);
+    });
+    studioEnvironment=new THREE.CanvasTexture(canvas);
+    studioEnvironment.mapping=THREE.EquirectangularReflectionMapping;
+    studioEnvironment.colorSpace=THREE.SRGBColorSpace;
+    return studioEnvironment;
+  }
+
+  function getContactShadowTexture(){
+    if(contactShadowTexture) return contactShadowTexture;
+    const canvas=document.createElement('canvas');
+    canvas.width=128;canvas.height=128;
+    const ctx=canvas.getContext('2d');
+    const gradient=ctx.createRadialGradient(64,64,5,64,64,62);
+    gradient.addColorStop(0,'rgba(63,47,56,.34)');
+    gradient.addColorStop(.42,'rgba(63,47,56,.18)');
+    gradient.addColorStop(1,'rgba(63,47,56,0)');
+    ctx.fillStyle=gradient;ctx.fillRect(0,0,128,128);
+    contactShadowTexture=new THREE.CanvasTexture(canvas);
+    return contactShadowTexture;
+  }
+
+  function createSceneHost(host,data){
+    if(host.__bouquet3D) return host.__bouquet3D;
+    try{
+      const lowPower=(navigator.hardwareConcurrency||8)<=4 || window.matchMedia('(max-width:680px)').matches;
+      const renderer=new THREE.WebGLRenderer({alpha:true,antialias:!lowPower,powerPreference:'low-power',failIfMajorPerformanceCaveat:false});
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,lowPower?1.25:1.6));
+      renderer.setSize(Math.max(1,host.clientWidth),Math.max(1,host.clientHeight),false);
+      renderer.outputColorSpace=THREE.SRGBColorSpace;
+      renderer.toneMapping=THREE.ACESFilmicToneMapping;
+      renderer.toneMappingExposure=1.02;
+      renderer.shadowMap.enabled=!lowPower;
+      renderer.shadowMap.type=THREE.PCFSoftShadowMap;
+      renderer.domElement.className='bouquet-3d-canvas';
+      renderer.domElement.setAttribute('aria-label','Interactive three-dimensional bouquet. Drag to rotate and use pinch gestures to zoom.');
+      host.prepend(renderer.domElement);
+      const scene=new THREE.Scene();
+      const camera=new THREE.PerspectiveCamera(35,Math.max(1,host.clientWidth)/Math.max(1,host.clientHeight),.1,60);
+      camera.position.set(0,-.12,8.4);
+      scene.environment=getStudioEnvironment();
+      scene.environmentIntensity=lowPower ? .24 : .42;
+      const hemisphere=new THREE.HemisphereLight('#fff8ef','#71836e',1.55);scene.add(hemisphere);
+      const keyLight=new THREE.DirectionalLight('#fff3df',2.55);keyLight.position.set(-3.8,5.5,6);
+      keyLight.castShadow=!lowPower;keyLight.shadow.mapSize.set(lowPower?512:1024,lowPower?512:1024);
+      keyLight.shadow.bias=-.0002;keyLight.shadow.normalBias=.025;keyLight.shadow.radius=3;scene.add(keyLight);
+      const fillLight=new THREE.DirectionalLight('#f0d5e0',.85);fillLight.position.set(4,2,4);scene.add(fillLight);
+      const rimLight=new THREE.DirectionalLight('#e5efd9',.7);rimLight.position.set(1,3,-4);scene.add(rimLight);
+      const ground=new THREE.Mesh(new THREE.CircleGeometry(2.3,48),new THREE.MeshStandardMaterial({color:'#d9c9b9',transparent:true,opacity:.16,roughness:1}));
+      ground.geometry.userData.owned=true;ground.receiveShadow=true;
+      ground.rotation.x=-Math.PI/2;ground.position.set(0,-2.67,0);scene.add(ground);
+      const contactShadow=new THREE.Mesh(
+        new THREE.CircleGeometry(1.28,48),
+        new THREE.MeshBasicMaterial({map:getContactShadowTexture(),transparent:true,opacity:.72,depthWrite:false})
+      );
+      contactShadow.geometry.userData.owned=true;contactShadow.material.userData.owned=true;
+      contactShadow.rotation.x=-Math.PI/2;contactShadow.position.set(0,-2.65,.015);scene.add(contactShadow);
+      const root=new THREE.Group();scene.add(root);
+      const controls=new OrbitControls(camera,renderer.domElement);
+      controls.target.set(0,-.15,0);controls.enableDamping=true;controls.dampingFactor=.075;
+      controls.enablePan=false;controls.enableZoom=true;controls.minDistance=5.1;controls.maxDistance=13;
+      const reduceMotion=window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      controls.autoRotate=host.id!=='bouquetStage'&&!reduceMotion;controls.autoRotateSpeed=.34;controls.rotateSpeed=.64;
+      controls.zoomSpeed=.72;controls.touches.ONE=THREE.TOUCH.ROTATE;
+      const sceneHost={host,renderer,scene,camera,root,controls,swayables:[],visible:false,raf:0,dirty:true,lastData:data,editable:host.id==='bouquetStage',reduceMotion};
+      host.__bouquet3D=sceneHost;
+      controls.addEventListener('change',()=>{if(sceneHost.reduceMotion) wake(sceneHost);});
+      host.setAttribute('aria-label','Three-dimensional bouquet preview. Drag or swipe to rotate; pinch to zoom.');
+      renderBouquet(sceneHost,data);
+      host.classList.add('three-ready');
+      const status=document.getElementById('bouquet3DStatus');
+      if(status) status.style.display='none';
+      const resize=()=>{
+        const width=host.clientWidth,height=host.clientHeight;
+        if(!width||!height) return;
+        camera.aspect=width/height;camera.updateProjectionMatrix();renderer.setSize(width,height,false);sceneHost.dirty=true;wake(sceneHost);
+      };
+      if('ResizeObserver' in window) new ResizeObserver(resize).observe(host);
+      else window.addEventListener('resize',resize);
+      if('IntersectionObserver' in window){
+        new IntersectionObserver(entries=>{
+          sceneHost.visible=entries[0].isIntersecting;
+          if(sceneHost.visible) wake(sceneHost);
+        }).observe(host);
+      }else sceneHost.visible=true;
+      const actionContainer=host.closest('.preview-360-viewport')?.nextElementSibling || host.parentElement;
+      actionContainer.querySelectorAll('[data-view-action]').forEach(button=>button.addEventListener('click',()=>{
+        const delta=sceneHost.camera.position.clone().sub(sceneHost.controls.target);
+        if(button.dataset.viewAction==='zoom-in') delta.multiplyScalar(.84);
+        if(button.dataset.viewAction==='zoom-out') delta.multiplyScalar(1.19);
+        if(button.dataset.viewAction==='reset'){
+          delta.set(0,0,8.4);sceneHost.controls.target.set(0,-.15,0);sceneHost.controls.autoRotate=!sceneHost.editable&&!sceneHost.reduceMotion;
+        }
+        const distance=THREE.MathUtils.clamp(delta.length(),sceneHost.controls.minDistance,sceneHost.controls.maxDistance);
+        delta.setLength(distance);
+        sceneHost.camera.position.copy(sceneHost.controls.target).add(delta);
+        sceneHost.controls.update();wake(sceneHost);
+      }));
+      actionContainer.querySelectorAll('[data-rotate]').forEach(button=>button.addEventListener('click',()=>{
+        const delta=sceneHost.camera.position.clone().sub(sceneHost.controls.target);
+        delta.applyAxisAngle(new THREE.Vector3(0,1,0),THREE.MathUtils.degToRad(-Number(button.dataset.rotate)));
+        sceneHost.camera.position.copy(sceneHost.controls.target).add(delta);
+        sceneHost.controls.autoRotate=false;sceneHost.controls.update();wake(sceneHost);
+      }));
+      if(sceneHost.editable){
+        const raycaster=new THREE.Raycaster();
+        const pointer=new THREE.Vector2();
+        const canvas=renderer.domElement;
+        const findComponent=object=>{
+          while(object && !object.userData.componentType && !object.userData.stemUid) object=object.parent;
+          return object;
+        };
+        canvas.addEventListener('click',event=>{
+          if(!sceneHost.consumeCanvasClick) return;
+          sceneHost.consumeCanvasClick=false;
+          event.preventDefault();event.stopImmediatePropagation();
+        },true);
+        canvas.addEventListener('pointerdown',event=>{
+          if(event.button!==0 || sceneHost.activeDrag) return;
+          const rect=canvas.getBoundingClientRect();
+          pointer.set((event.clientX-rect.left)/rect.width*2-1,-(event.clientY-rect.top)/rect.height*2+1);
+          camera.updateMatrixWorld();root.updateMatrixWorld(true);
+          raycaster.setFromCamera(pointer,camera);
+          const hit=raycaster.intersectObjects(root.children,true).find(item=>findComponent(item.object));
+          if(!hit) return;
+          const component=findComponent(hit.object);
+          const uid=component.userData.stemUid;
+          const stem=uid && data.state.stems.find(item=>item.uid===uid);
+          event.preventDefault();event.stopImmediatePropagation();
+          sceneHost.activeDrag={
+            pointerId:event.pointerId,component,type:uid?'stem':component.userData.componentType,
+            stem,stemX:stem?.x,stemY:stem?.y,startX:event.clientX,startY:event.clientY,
+            startPosition:component.position.clone(),moved:false,
+          };
+          controls.autoRotate=false;
+          canvas.setPointerCapture(event.pointerId);
+        },true);
+        canvas.addEventListener('pointermove',event=>{
+          const drag=sceneHost.activeDrag;
+          if(!drag || drag.pointerId!==event.pointerId) return;
+          const dx=event.clientX-drag.startX,dy=event.clientY-drag.startY;
+          if(Math.hypot(dx,dy)>4) drag.moved=true;
+          if(!drag.moved) return;
+          event.preventDefault();
+          const rect=canvas.getBoundingClientRect();
+          const viewHeight=2*camera.position.distanceTo(controls.target)*Math.tan(THREE.MathUtils.degToRad(camera.fov/2));
+          const scale=viewHeight/rect.height;
+          const right=new THREE.Vector3().setFromMatrixColumn(camera.matrixWorld,0);
+          const up=new THREE.Vector3().setFromMatrixColumn(camera.matrixWorld,1);
+          const delta=right.multiplyScalar(dx*scale).addScaledVector(up,-dy*scale);
+          drag.component.position.copy(drag.startPosition).add(delta);
+          wake(sceneHost);
+        },true);
+        const finishDrag=event=>{
+          const drag=sceneHost.activeDrag;
+          if(!drag || drag.pointerId!==event.pointerId) return;
+          event.preventDefault();event.stopImmediatePropagation();
+          sceneHost.activeDrag=null;
+          sceneHost.consumeCanvasClick=true;
+          if(canvas.hasPointerCapture(event.pointerId)) canvas.releasePointerCapture(event.pointerId);
+          if(drag.moved){
+            const dx=drag.component.position.x-drag.startPosition.x;
+            const dy=drag.component.position.y-drag.startPosition.y;
+            if(drag.type==='stem'){
+              drag.stem.x=THREE.MathUtils.clamp(drag.stemX+dx/.052,2,98);
+              drag.stem.y=THREE.MathUtils.clamp(drag.stemY-dy/2.25*100,2,98);
+            }else if(drag.type==='wrapper'){
+              data.state.wrapperX=THREE.MathUtils.clamp(50+drag.component.position.x/.035,20,80);
+              data.state.wrapperY=THREE.MathUtils.clamp(50-(drag.component.position.y+.25)/.02,20,80);
+            }else if(drag.type==='bow'){
+              if(data.state.wrapperId){
+                const wrapperX=(Number(data.state.wrapperX||50)-50)*.035;
+                const wrapperY=-.25+(50-Number(data.state.wrapperY||50))*.02-.87*(Number(data.state.wrapperScale||100)/100);
+                data.state.bowX=THREE.MathUtils.clamp(50+(drag.component.position.x-wrapperX)/.035,5,95);
+                data.state.bowY=THREE.MathUtils.clamp(40-(drag.component.position.y-wrapperY)/.02,5,95);
+              }else{
+                data.state.bowX=THREE.MathUtils.clamp(50+drag.component.position.x/.035,5,95);
+                data.state.bowY=THREE.MathUtils.clamp(-drag.component.position.y/.8*100,5,95);
+              }
+            }else if(drag.type==='card'){
+              data.state.cardX=THREE.MathUtils.clamp((data.state.cardX||76)+dx/.012,2,98);
+              data.state.cardY=THREE.MathUtils.clamp((data.state.cardY||68)-dy/.018,2,98);
+            }
+            data.onStageChange?.();
+          }else if(drag.type==='stem'){
+            data.onSelectStem?.(drag.stem.uid);
+          }else if(drag.type==='wrapper'){
+            data.onSelectWrapper?.();
+          }
+          controls.autoRotate=!sceneHost.editable&&!sceneHost.reduceMotion;
+          wake(sceneHost);
+        };
+        canvas.addEventListener('pointerup',finishDrag,true);
+        canvas.addEventListener('pointercancel',finishDrag,true);
+      }
+      document.addEventListener('visibilitychange',()=>{if(!document.hidden) wake(sceneHost);});
+      wake(sceneHost);
+      return sceneHost;
+    }catch(error){
+      console.error('Could not initialize the 3D bouquet preview',error);
+      const failedHost=host.__bouquet3D;
+      if(failedHost){
+        failedHost.controls.dispose();
+        failedHost.renderer.dispose();
+        failedHost.renderer.domElement.remove();
+        delete host.__bouquet3D;
+        host.classList.remove('three-ready');
+      }
+      const status=document.getElementById('bouquet3DStatus');
+      if(status){status.textContent='3D preview is unavailable in this browser. The classic bouquet preview is still available.';status.style.display='block';}
+      return null;
+    }
+  }
+
+  function wake(sceneHost){
+    if(sceneHost.raf || document.hidden) return;
+    sceneHost.raf=requestAnimationFrame(function draw(now){
+      sceneHost.raf=0;
+      if(document.hidden) return;
+      const rect=sceneHost.host.getBoundingClientRect();
+      if(rect.width>0&&rect.height>0&&(sceneHost.visible||!('IntersectionObserver' in window))){
+        sceneHost.swayables.forEach(object=>{
+          const sway=object.userData.sway;
+          if(sway && !sceneHost.reduceMotion){
+            const wind=(Math.sin(now*.00052+sway.phase)+Math.sin(now*.00091+sway.phase*1.67)*.32)/1.32;
+            object.rotation.z=sway.baseRotation+wind*sway.amount;
+          }
+          const grow=object.userData.grow;
+          if(grow){
+            const progress=sceneHost.reduceMotion?1:THREE.MathUtils.clamp((now-grow.start)/(grow.duration||520),0,1);
+            const eased=1-Math.pow(1-progress,3);
+            object.scale.setScalar(Math.max(.001,grow.target*eased));
+            if(progress===1) delete object.userData.grow;
+          }
+          const pulse=object.userData.bloomPulse;
+          if(pulse&&!sceneHost.reduceMotion&&!object.userData.grow){
+            object.scale.setScalar(pulse.baseScale*(1+Math.sin(now*pulse.speed+pulse.phase)*pulse.amount));
+          }
+        });
+        sceneHost.controls.update();
+        sceneHost.renderer.render(sceneHost.scene,sceneHost.camera);
+        if(!sceneHost.reduceMotion) sceneHost.raf=requestAnimationFrame(draw);
+      }
+    });
+  }
+
+  window.replayBouquet3DBloom=id=>{
+    const sceneHost=document.getElementById(id)?.__bouquet3D;
+    if(!sceneHost) return;
+    const start=performance.now();
+    sceneHost.root.traverse(object=>{
+      if(object.userData.bloomHead){
+        object.scale.setScalar(.001);
+        object.userData.grow={start:start+object.userData.bloomDelay,target:object.userData.bloomScale,duration:760};
+      }else if(object.userData.bloomLayer!==undefined){
+        object.scale.setScalar(.001);
+        object.userData.grow={start:start+object.userData.bloomDelay,target:1,duration:640};
+      }
+    });
+    sceneHost.swayables=[];
+    sceneHost.root.traverse(object=>{
+      if(object.userData.sway || object.userData.grow || object.userData.bloomPulse) sceneHost.swayables.push(object);
+    });
+    wake(sceneHost);
+  };
+
+  window.addEventListener('bouquet:ready',startBouquet3D,{once:true});
+  if(window.BLOOMS_3D_DATA) startBouquet3D();
+}catch(error){
+  console.error('Three.js could not be loaded; keeping the existing bouquet preview.',error);
+  const status=document.getElementById('bouquet3DStatus');
+  if(status) status.textContent='3D preview could not load. The classic bouquet preview is still available.';
+}
 </script>
 </body>
 </html>
