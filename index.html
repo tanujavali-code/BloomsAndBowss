@@ -172,12 +172,12 @@
   }
   #bouquetStage{ width:100%; height:100%; position:relative; user-select:none; }
   .bouquet-3d-canvas{ position:absolute; inset:0; width:100%; height:100%; display:block; z-index:12; touch-action:none; }
-  .three-ready > .stage-item,
-  .three-ready > .stage-stem-layer,
-  .three-ready > .stage-wrapper-layer,
-  .three-ready > .stage-wrapper-overlap-layer,
-  .three-ready > .stage-bow-layer,
-  .three-ready > .stage-card-layer{ display:none !important; }
+  .three-ready .stage-item,
+  .three-ready .stage-stem-layer,
+  .three-ready .stage-wrapper-layer,
+  .three-ready .stage-wrapper-overlap-layer,
+  .three-ready .stage-bow-layer,
+  .three-ready .stage-card-layer{ display:none !important; }
   .bouquet-3d-controls{ position:absolute; top:12px; right:12px; z-index:20; display:flex; gap:6px; padding:6px; border:1px solid rgba(255,255,255,0.8); border-radius:22px; background:rgba(255,255,255,0.76); box-shadow:0 6px 20px rgba(91,58,85,0.12); backdrop-filter:blur(10px); }
   .bouquet-3d-controls button{ width:34px; height:34px; border-radius:50%; background:transparent; color:var(--plum); font-size:17px; font-weight:700; display:grid; place-items:center; touch-action:manipulation; }
   .bouquet-3d-controls button:hover{ background:var(--rose-deep); color:#fff; }
@@ -620,9 +620,7 @@
     <div class="receive-note" id="receiveNoteBox" style="display:none;"></div>
     <div class="voice-note-player-wrap" id="receiveVoiceNoteWrap" style="display:none;">
       <div class="voice-note-label">A voice message for you</div>
-      <button type="button" class="btn btn-primary" id="playReceiveVoiceNoteBtn" style="margin-top:10px;" hidden>▶ Play note</button>
       <audio id="receiveVoiceNote" controls preload="none"></audio>
-      <p class="voice-note-status" id="receiveVoiceNoteStatus" aria-live="polite" hidden></p>
     </div>
     <div class="spotify-embed-preview" id="receiveSpotifyEmbed" style="display:none; margin-top:14px;"></div>
     <button class="btn btn-primary" style="margin-top:20px;" id="makeOwnBtn">Make my own bouquet 🌷</button>
@@ -2887,57 +2885,12 @@ function syncVoiceNotePlayer(playerId, blob=state.voiceNoteBlob, remoteUrl=state
   const wrap = player.closest('.voice-note-player-wrap');
   if(wrap) wrap.style.display = source ? 'block' : 'none';
   else player.style.display = source ? 'block' : 'none';
-  const playButton = playerId === 'receiveVoiceNote'
-    ? document.getElementById('playReceiveVoiceNoteBtn')
-    : null;
-  if(playButton){
-    playButton.hidden = !source;
-    playButton.textContent = '▶ Play note';
-    const status = document.getElementById('receiveVoiceNoteStatus');
-    status.hidden = true;
-    status.textContent = '';
-  }
-  if(source && player.src !== new URL(source, window.location.href).href){
-    player.pause();
-    player.src = source;
-  }
+  if(source && player.src !== new URL(source, window.location.href).href) player.src = source;
   if(!source && player.hasAttribute('src')){
-    player.pause();
     player.removeAttribute('src');
     player.load();
   }
 }
-
-const receiveVoiceNotePlayer = document.getElementById('receiveVoiceNote');
-const playReceiveVoiceNoteBtn = document.getElementById('playReceiveVoiceNoteBtn');
-const receiveVoiceNoteStatus = document.getElementById('receiveVoiceNoteStatus');
-function showReceiveVoiceNoteError(){
-  if(!receiveVoiceNotePlayer.src) return;
-  receiveVoiceNoteStatus.hidden = false;
-  receiveVoiceNoteStatus.textContent = 'This voice message could not be loaded. Ask the sender to check the recording upload and resend the bouquet.';
-}
-playReceiveVoiceNoteBtn.addEventListener('click', async()=>{
-  if(receiveVoiceNotePlayer.paused){
-    try{
-      await receiveVoiceNotePlayer.play();
-    }catch(error){
-      if(error.name === 'AbortError' && receiveVoiceNotePlayer.ended) return;
-      console.error('Could not play the received voice message:', error);
-      showReceiveVoiceNoteError();
-      showToast('Could not play this voice message. Please try again.', '⚠️');
-    }
-  }else{
-    receiveVoiceNotePlayer.pause();
-  }
-});
-receiveVoiceNotePlayer.addEventListener('play', ()=>{
-  receiveVoiceNoteStatus.hidden = true;
-  playReceiveVoiceNoteBtn.textContent = '⏸ Pause note';
-});
-receiveVoiceNotePlayer.addEventListener('pause', ()=>{
-  playReceiveVoiceNoteBtn.textContent = '▶ Play note';
-});
-receiveVoiceNotePlayer.addEventListener('error', showReceiveVoiceNoteError);
 
 function updateVoiceNoteControls(){
   const hasVoiceNote = Boolean(state.voiceNoteBlob || state.voiceNoteUrl);
@@ -3183,7 +3136,6 @@ function cloneStageInto(targetId){
   // Card
   if(state.cardId){
     const d = document.createElement('div');
-    d.className = 'stage-card-layer';
     d.style.cssText = `position:absolute; left:${state.cardX}%; top:${state.cardY}%; width:30%; max-width:106px; transform:translate(-50%,-50%); z-index:450;`;
     d.innerHTML = buildStageCardMarkup();
     target.appendChild(d);
@@ -3199,7 +3151,7 @@ function cloneStageInto(targetId){
 // ---------------------------------------------------------------------
 // Sharing now works by actually SAVING the bouquet to persistent storage
 // under a short random gift ID, and putting only that short ID in the link
-// (?g=xxxxxxxxxxx). Cramming the whole bouquet into the URL as base64 is
+// (?gift=xxxxxxxx). Cramming the whole bouquet into the URL as base64 is
 // what broke sharing before: WhatsApp/Instagram/Snapchat frequently
 // truncate long URLs, unfurl/rewrite them for previews, or drop query
 // strings, so the receiver's copy of the link often arrived with the data
@@ -3208,32 +3160,17 @@ function cloneStageInto(targetId){
 // ---------------------------------------------------------------------
 
 function generateGiftId(){
-  const alphabet = '0123456789abcdefghijklmnopqrstuvwxyz';
-  const randomValues = new Uint8Array(16);
-  let giftId = '';
-  while(giftId.length < 11){
-    window.crypto.getRandomValues(randomValues);
-    for(const value of randomValues){
-      if(value >= 252) continue;
-      giftId += alphabet[value % alphabet.length];
-      if(giftId.length === 11) break;
-    }
-  }
-  return giftId;
+  return 'g' + Math.random().toString(36).slice(2,10) + Date.now().toString(36).slice(-4);
 }
 
 let currentGiftId = null;
 let isSavingGift = false;
 
-function decodeGiftData(encoded){
-  const base64 = encoded.replace(/-/g,'+').replace(/_/g,'/');
-  const padded = base64 + '='.repeat((4 - base64.length % 4) % 4);
-  const binary = atob(padded);
-  const bytes = Uint8Array.from(binary, char=>char.charCodeAt(0));
-  return JSON.parse(new TextDecoder().decode(bytes));
-}
-
 async function saveGiftAndBuildLink(){
+  const user = await window.firebaseEnsureAuth();
+  if(!user) throw new Error('Anonymous Firebase authentication did not return a user.');
+  const giftId = currentGiftId || generateGiftId();
+  currentGiftId = giftId;
   const payload = {
     stems: state.stems,
     wrapperId: state.wrapperId,
@@ -3242,38 +3179,12 @@ async function saveGiftAndBuildLink(){
     cardId: state.cardId, cardX: state.cardX, cardY: state.cardY, cardNote: state.cardNote, cardTo: state.cardTo, cardFrom: state.cardFrom,
     spotifyLink: state.spotifyLink,
     voiceNoteUrl: state.voiceNoteUrl || null,
+    ownerUid: user.uid,
     createdAt: Date.now(),
   };
 
-  const user = await window.firebaseEnsureAuth();
-  if(!user) throw new Error('Anonymous Firebase authentication did not return a user.');
-  payload.ownerUid = user.uid;
-
-  let giftId = currentGiftId;
-  let giftRef;
-  if(giftId){
-    giftRef = window.firebaseDoc(window.db, "bouquets", giftId);
-    await window.firebaseSetDoc(giftRef, payload);
-  }else{
-    for(let attempt=0;attempt<5;attempt++){
-      const candidateId = generateGiftId();
-      const candidateRef = window.firebaseDoc(window.db, "bouquets", candidateId);
-      const created = await window.firebaseRunTransaction(window.db, async transaction=>{
-        const existing = await transaction.get(candidateRef);
-        if(existing.exists()) return false;
-        transaction.set(candidateRef, payload);
-        return true;
-      });
-      if(created){
-        giftId = candidateId;
-        giftRef = candidateRef;
-        currentGiftId = candidateId;
-        break;
-      }
-    }
-    if(!giftRef) throw new Error('Could not allocate a unique gift link. Please try again.');
-  }
-
+  const giftRef = window.firebaseDoc(window.db, "bouquets", giftId);
+  await window.firebaseSetDoc(giftRef, payload);
   if(state.voiceNoteBlob && !state.voiceNoteUrl){
     const voiceStatus = document.getElementById('voiceNoteStatus');
     const uploadProgress = document.getElementById('voiceNoteUploadProgress');
@@ -3286,7 +3197,6 @@ async function saveGiftAndBuildLink(){
       voiceStatus.textContent = `Uploading your voice message… ${percent}%`;
       document.getElementById('shareSaveStatus').textContent = `Uploading your voice message… ${percent}%`;
     });
-    payload.voiceNoteUrl = state.voiceNoteUrl;
     await window.firebaseSetDoc(giftRef, {
       voiceNoteUrl: state.voiceNoteUrl,
       ownerUid: user.uid,
@@ -3295,8 +3205,10 @@ async function saveGiftAndBuildLink(){
     uploadProgress.value = 100;
     uploadProgress.hidden = true;
   }
+  console.log('Saved bouquet gift', giftId, payload);
+
   const url = new URL(window.location.href.split('#')[0].split('?')[0]);
-  url.searchParams.set('g', giftId);
+  url.searchParams.set('gift', giftId);
   return url.toString();
 }
 
@@ -3328,7 +3240,13 @@ async function goToShareScreen(){
   isSavingGift = true;
   goToScreen('shareScreen');
   cloneStageInto('sharePreviewStage');
-  document.getElementById('shareNotePreview').style.display='none';
+  const notePrev = document.getElementById('shareNotePreview');
+  if(state.cardId && (state.cardNote || state.cardTo || state.cardFrom)){
+    notePrev.style.display='block';
+    notePrev.innerHTML = `${state.cardTo?`<b>To ${escapeHtml(state.cardTo)},</b><br>`:''}${state.cardNote?escapeHtml(state.cardNote).replace(/\n/g,'<br>'):''}${state.cardFrom?`<br><br>— ${escapeHtml(state.cardFrom)}`:''}`;
+  } else {
+    notePrev.style.display='none';
+  }
   renderSpotifyPreview('shareSpotifyEmbed', state.spotifyLink);
   syncVoiceNotePlayer('shareVoiceNote');
 
@@ -3363,7 +3281,6 @@ async function goToShareScreen(){
     status.textContent = getGiftSaveErrorMessage(e);
     if(state.voiceNoteBlob && !state.voiceNoteUrl){
       document.getElementById('voiceNoteStatus').textContent = 'Upload failed. Your recording is kept here; go back and retry sharing.';
-      document.getElementById('voiceNoteUploadProgress').hidden = true;
     }
     showToast(getGiftSaveErrorMessage(e), '⚠️');
     backButton.disabled = false;
@@ -3467,8 +3384,12 @@ function showReceiverExperience(giftState, opts={}){
     : 'Someone sent you a bouquet 💐';
   cloneStageIntoWithData('receivePreviewStage', giftState);
   const noteBox = document.getElementById('receiveNoteBox');
-  noteBox.style.display='none';
-  noteBox.textContent='';
+  if(giftState.cardId && (giftState.cardNote || giftState.cardTo)){
+    noteBox.style.display='block';
+    noteBox.innerHTML = `${giftState.cardTo?`<b>To ${escapeHtml(giftState.cardTo)},</b><br>`:''}${giftState.cardNote?escapeHtml(giftState.cardNote).replace(/\n/g,'<br>'):''}${giftState.cardFrom?`<br><br>— ${escapeHtml(giftState.cardFrom)}`:''}`;
+  } else {
+    noteBox.style.display='none';
+  }
   renderSpotifyPreview('receiveSpotifyEmbed', giftState.spotifyLink);
   syncVoiceNotePlayer('receiveVoiceNote', giftState.voiceNoteBlob || null, giftState.voiceNoteUrl || null);
   // Fade/scale the whole card smoothly into view instead of snapping in —
@@ -3574,7 +3495,6 @@ function cloneStageIntoWithData(targetId, data){
   // Card
   if(data.cardId){
     const d = document.createElement('div');
-    d.className = 'stage-card-layer';
     d.style.cssText = `position:absolute; left:${data.cardX||76}%; top:${data.cardY||68}%; width:30%; max-width:106px; transform:translate(-50%,-50%); z-index:450;`;
     d.innerHTML = buildStageCardMarkup(data);
     target.appendChild(d);
@@ -3620,20 +3540,7 @@ function showGiftNotFoundState(){
 
 async function checkForSharedGift(){
   const params = new URLSearchParams(window.location.search);
-  const giftData = params.get('giftData');
-  if(giftData){
-    console.log('Checking link-contained gift');
-    showReceiveLoadingState();
-    try{
-      showReceiverExperience(decodeGiftData(giftData), { isDirectOpen:true });
-    }catch(error){
-      console.error('Error decoding bouquet gift:', error);
-      showGiftNotFoundState();
-    }
-    return true;
-  }
-
-  const giftId = params.get('g') || params.get('gift');
+  const giftId = params.get('gift');
   if(!giftId) return false;
 
   console.log('Checking shared gift', giftId);
@@ -3721,7 +3628,6 @@ import { getStorage, ref, uploadBytesResumable, getDownloadURL } from "https://w
 import {
   getFirestore,
   doc,
-  runTransaction,
   setDoc,
   getDoc
 } from "https://www.gstatic.com/firebasejs/12.0.0/firebase-firestore.js";
@@ -3755,7 +3661,6 @@ window.firebaseEnsureAuth = ()=>{
   return firebaseAuthPromise;
 };
 window.firebaseDoc = doc;
-window.firebaseRunTransaction = runTransaction;
 window.firebaseSetDoc = setDoc;
 window.firebaseGetDoc = getDoc;
 window.firebaseUploadVoiceNote = async(blob, giftId, onProgress)=>{
@@ -4695,15 +4600,6 @@ try{
           while(object && !object.userData.componentType && !object.userData.stemUid) object=object.parent;
           return object;
         };
-        const findBloomComponent=object=>{
-          let isBloomHead=false;
-          while(object){
-            if(object.userData.bloomHead) isBloomHead=true;
-            if(object.userData.stemUid) return isBloomHead ? object : null;
-            object=object.parent;
-          }
-          return null;
-        };
         canvas.addEventListener('click',event=>{
           if(!sceneHost.consumeCanvasClick) return;
           sceneHost.consumeCanvasClick=false;
@@ -4715,9 +4611,7 @@ try{
           pointer.set((event.clientX-rect.left)/rect.width*2-1,-(event.clientY-rect.top)/rect.height*2+1);
           camera.updateMatrixWorld();root.updateMatrixWorld(true);
           raycaster.setFromCamera(pointer,camera);
-          const intersections=raycaster.intersectObjects(root.children,true);
-          const hit=intersections.find(item=>findBloomComponent(item.object))
-            || intersections.find(item=>findComponent(item.object));
+          const hit=raycaster.intersectObjects(root.children,true).find(item=>findComponent(item.object));
           if(!hit) return;
           const component=findComponent(hit.object);
           const uid=component.userData.stemUid;
