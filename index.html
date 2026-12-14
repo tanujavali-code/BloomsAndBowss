@@ -434,6 +434,91 @@
   .spotify-embed{ margin-top:14px; border-radius:18px; overflow:hidden; background:#000; box-shadow:0 12px 22px rgba(0,0,0,0.18); }
   .spotify-embed-preview{ margin-top:10px; }
   .card-note-box .hint-text{ margin-top:10px; font-size:12px; color:#7a6470; }
+
+  /* =====================================================================
+     PREMIUM ANIMATION ENHANCEMENTS (additive only — see note below)
+     Every rule in this block only adds new classes/keyframes or appends
+     extra declarations after the original rules above. Nothing above this
+     point was edited, removed or renamed, and every animation here is
+     already covered by the existing prefers-reduced-motion block above,
+     which forces all animation/transition durations to ~0 for anyone who
+     has that OS setting on.
+     ===================================================================== */
+
+  /* --- 1 & 2: flowers / leaves / stems feel more alive --- */
+  @keyframes leafSway{
+    0%,100%{ transform:rotate(-3deg) translateY(0); }
+    50%{ transform:rotate(3deg) translateY(-1px); }
+  }
+  .stage-item.is-leaf-item .flower-visual{ animation:leafSway 5.1s ease-in-out infinite; animation-delay:var(--sway-delay,0s); }
+  .stage-item.is-leaf-item:hover .flower-visual{ animation-duration:3.6s; }
+  .stage-item .flower-visual{ animation-delay:var(--sway-delay,0s); }
+
+  @keyframes stemSway{ 0%,100%{ transform:rotate(-0.35deg); } 50%{ transform:rotate(0.35deg); } }
+  .stage-stem-layer{ animation:stemSway 6.4s ease-in-out infinite; transform-origin:50% 100%; }
+
+  /* gentle appear-in when a flower/leaf is first added, instead of just popping into place */
+  @keyframes stemPopIn{
+    0%{ opacity:0; filter:brightness(1.35) saturate(1.5); }
+    100%{ opacity:1; filter:brightness(1) saturate(1); }
+  }
+  .stage-item.stem-pop-in{ animation:stemPopIn .6s ease-out; }
+
+  /* --- 3: bouquet-level ambience --- */
+  @keyframes bouquetEntrance{
+    0%{ opacity:0; transform:translateY(18px) scale(0.97); }
+    100%{ opacity:1; transform:translateY(0) scale(1); }
+  }
+  #builder.active .bouquet-stage-wrap{ animation:bouquetEntrance .7s cubic-bezier(.2,.75,.2,1); }
+
+  @keyframes bouquetAmbientGlow{
+    0%,100%{ box-shadow:0 22px 60px rgba(107,143,113,0.14), 0 0 28px rgba(232,135,154,0.1); }
+    50%{ box-shadow:0 22px 60px rgba(107,143,113,0.14), 0 0 48px rgba(232,135,154,0.22); }
+  }
+  .bouquet-stage-wrap.has-bouquet{ animation:bouquetAmbientGlow 4.2s ease-in-out infinite; }
+
+  /* --- 4: wrapper + bow + card --- */
+  .stage-wrapper-layer::after{
+    content:''; position:absolute; inset:0; pointer-events:none; border-radius:inherit; mix-blend-mode:screen;
+    background:linear-gradient(115deg, rgba(255,255,255,0) 35%, rgba(255,255,255,0.32) 50%, rgba(255,255,255,0) 65%);
+    background-size:220% 220%; animation:wrapperShine 7s ease-in-out infinite;
+  }
+  @keyframes wrapperShine{ 0%{ background-position:200% 0; } 100%{ background-position:-200% 0; } }
+
+  @keyframes fadeGlowIn{ 0%{ opacity:0; filter:brightness(1.25); } 100%{ opacity:1; filter:brightness(1); } }
+  .wrapper-pop-in{ animation:fadeGlowIn .55s ease-out; }
+  .bow-pop-in{ animation:fadeGlowIn .5s ease-out; }
+  .card-pop-in{ animation:fadeGlowIn .5s ease-out; }
+
+  @keyframes bowSway{ 0%,100%{ transform:translate(-50%,-50%) rotate(-2deg); } 50%{ transform:translate(-50%,-50%) rotate(2deg); } }
+  .stage-bow-layer{ animation:bowSway 4.4s ease-in-out infinite; transform-origin:50% 25%; }
+
+  @keyframes cardSwing{ 0%,50%,100%{ transform:rotate(-6deg); } 25%{ transform:rotate(-3deg); } 75%{ transform:rotate(-8deg); } }
+  .stage-card-layer > div{ animation:cardSwing 3.8s ease-in-out infinite; transform-origin:50% 0%; }
+
+  /* --- 5: interaction polish (hover / select / click feedback) --- */
+  .item-card{ transition:transform .25s cubic-bezier(.34,1.56,.64,1), box-shadow .25s ease; }
+  .item-card:hover svg{ transform:scale(1.08) rotate(-2deg); transition:transform .3s ease; }
+  .item-card:active{ transform:scale(0.96) translateY(0); }
+
+  .swatch-card{ transition:transform .3s cubic-bezier(.34,1.56,.64,1), box-shadow .3s ease; }
+  .swatch-card:hover{ transform:translateY(-4px) scale(1.04); box-shadow:0 10px 20px rgba(194,92,116,0.18); }
+  .swatch-card:active{ transform:scale(0.96); }
+  @keyframes swatchSelectPop{ 0%{ transform:scale(0.9); } 60%{ transform:scale(1.06); } 100%{ transform:scale(1); } }
+  .swatch-card.selected{ animation:swatchSelectPop .45s cubic-bezier(.34,1.56,.64,1); }
+
+  .step-pill{ transition:background .25s ease, color .25s ease, box-shadow .25s ease, transform .15s ease; }
+  .step-pill:active{ transform:scale(0.95); }
+  .chip{ transition:background .2s ease, color .2s ease, transform .15s ease; }
+  .chip:active{ transform:scale(0.94); }
+
+  .btn:active, .modal-btn:active, .copy-btn:active, .share-icon-btn:active{ transform:scale(0.95); transition:transform .12s ease; }
+
+  @keyframes panelFadeIn{ from{ opacity:0; transform:translateY(8px); } to{ opacity:1; transform:translateY(0); } }
+  .panel{ animation:panelFadeIn .4s ease; }
+
+  /* --- 6: background sparkle/petal tuning is already handled by the
+     existing .petal-field and .stage-sparkle rules above; nothing to add. --- */
 </style>
 </head>
 <body>
@@ -496,7 +581,7 @@
     <!-- PANEL: ARRANGE -->
     <div class="panel" id="panel-arrange" style="display:none;">
       <h2 class="section-title">Arrange your bouquet 🎨</h2>
-      <p class="section-desc">Drag any flower or leaf to reposition it. Select one to resize, rotate, bring it forward, or remove it.</p>
+      <p class="section-desc">Select a flower to bring it to the front, then drag it to reposition it. Only the selected flower moves; use the list below to select flowers hidden underneath.</p>
       <div id="arrangeList" style="display:flex; flex-direction:column; gap:8px;"></div>
       <div class="empty-state" id="arrangeEmpty">No flowers yet — go back to step 1 and add some!</div>
     </div>
@@ -2114,6 +2199,7 @@ function addStem(flowerId){
     scale,
     rot: (Math.random()-.5)*(isLeaf?48:32),
     z: state.zCounter++,
+    justAdded: true, // purely visual: lets renderStage play a one-time gentle appear-in animation
   };
   state.stems.push(stem);
   renderStage();
@@ -2179,12 +2265,17 @@ function renderStage(){
   if(emptyMsg) stage.appendChild(emptyMsg);
   emptyMsg.style.display = state.stems.length===0 ? 'flex' : 'none';
 
+  // purely visual: a soft ambient glow once the bouquet has flowers in it
+  const stageWrapEl = document.querySelector('.bouquet-stage-wrap');
+  if(stageWrapEl) stageWrapEl.classList.toggle('has-bouquet', state.stems.length>0);
+
   // LAYER 1: wrapper base (behind stems, provides visual depth)
   if(state.wrapperId){
     const w = WRAPPER_CATALOG.find(x=>x.id===state.wrapperId);
     if(w){
       const wrapDiv = document.createElement('div');
-      wrapDiv.className='stage-wrapper-layer' + (state.selectedWrapper?' selected':'');
+      wrapDiv.className='stage-wrapper-layer' + (state.selectedWrapper?' selected':'') + (state.wrapperJustChanged?' wrapper-pop-in':'');
+      state.wrapperJustChanged = false;
       const size = 100 * (state.wrapperScale/100);
       wrapDiv.style.cssText=`left:${state.wrapperX}%; top:${state.wrapperY}%; width:${size}%; aspect-ratio:1; transform:translate(-50%,-50%) rotate(${state.wrapperRot}deg); z-index:3; pointer-events:auto;`;
       wrapDiv.dataset.type='wrapper';
@@ -2240,8 +2331,12 @@ function renderStage(){
     if(!f) return;
     const size = 90 * (stem.scale/100);
     const el = document.createElement('div');
-    el.className = 'stage-item' + (state.selectedStemUid===stem.uid?' selected':'');
-    el.style.cssText = `left:${stem.x}%; top:${stem.y}%; width:${size}px; height:${size}px; --stage-rot:${stem.rot}deg; --stage-scale:1; transform:translate(-50%,-50%) rotate(var(--stage-rot)) scale(var(--stage-scale)); z-index:${10+stem.z};`;
+    const isLeafItem = f.cat==='Leaf';
+    const justAddedClass = stem.justAdded ? ' stem-pop-in' : '';
+    el.className = 'stage-item' + (state.selectedStemUid===stem.uid?' selected':'') + (isLeafItem?' is-leaf-item':'') + justAddedClass;
+    stem.justAdded = false; // one-time appear-in animation only plays once per stem
+    const isSelected = state.selectedStemUid===stem.uid;
+    el.style.cssText = `left:${stem.x}%; top:${stem.y}%; width:${size}px; height:${size}px; --stage-rot:${stem.rot}deg; --stage-scale:1; --sway-delay:${((Number(stem.z)||0)%7)*0.3}s; transform:translate(-50%,-50%) rotate(var(--stage-rot)) scale(var(--stage-scale)); z-index:${isSelected?1000+stem.z:10+stem.z};`;
     el.dataset.uid = stem.uid;
     const flowerVisual = document.createElement('div');
     flowerVisual.className = 'flower-visual';
@@ -2251,6 +2346,10 @@ function renderStage(){
     attachDrag(el, stem);
     el.addEventListener('click', (e)=>{
       e.stopPropagation();
+      if(el.dataset.dragMoved==='true'){
+        delete el.dataset.dragMoved;
+        return;
+      }
       // Don't select filler leaves
       if(stem.isFiller) return;
       state.selectedStemUid = (state.selectedStemUid===stem.uid) ? null : stem.uid;
@@ -2316,7 +2415,8 @@ function renderStage(){
       const bowOffset = Math.round(wrapperHeight * 0.18) - 2;
       const bowTop = state.wrapperId ? Math.max(16, Math.min(88, state.wrapperY - bowOffset + (state.bowY-40))) : state.bowY;
       const bowDiv = document.createElement('div');
-      bowDiv.className='stage-bow-layer';
+      bowDiv.className='stage-bow-layer' + (state.bowJustChanged?' bow-pop-in':'');
+      state.bowJustChanged = false;
       bowDiv.style.cssText = `left:${bowLeft}%; top:${bowTop}%; width:${size}px; height:${size}px; transform:translate(-50%,-50%); z-index:400; pointer-events:none;`;
       bowDiv.innerHTML = makeBow(b.color, b.style);
       stage.appendChild(bowDiv);
@@ -2328,7 +2428,8 @@ function renderStage(){
   // like the bow and flowers.
   if(state.cardId){
     const cardDiv = document.createElement('div');
-    cardDiv.className='stage-card-layer';
+    cardDiv.className='stage-card-layer' + (state.cardJustChanged?' card-pop-in':'');
+    state.cardJustChanged = false;
     cardDiv.id = 'stageCardLayer';
     cardDiv.style.cssText = `left:${state.cardX}%; top:${state.cardY}%; width:30%; max-width:106px; transform:translate(-50%,-50%); z-index:450; pointer-events:auto; cursor:grab; touch-action:none;`;
     cardDiv.innerHTML = buildStageCardMarkup();
@@ -2486,14 +2587,15 @@ function renderWrapperCone(w){
 
 /* --- dragging --- */
 function attachDrag(el, stem){
-  let dragging=false, startX=0, startY=0, origXPercent=0, origYPercent=0;
+  let dragging=false, moved=false, startX=0, startY=0, origXPercent=0, origYPercent=0;
   const stageWrap = document.querySelector('.bouquet-stage-wrap');
 
   function pointerDown(e){
-    // Don't drag filler leaves
-    if(stem.isFiller) return;
+    // Only the selected flower is draggable; controls have their own gestures.
+    if(stem.isFiller || state.selectedStemUid!==stem.uid || e.target.closest('.item-controls, .resize-handle')) return;
     e.preventDefault();
     dragging = true;
+    moved = false;
     el.classList.add('dragging');
     const point = e.touches ? e.touches[0] : e;
     startX = point.clientX; startY = point.clientY;
@@ -2510,6 +2612,7 @@ function attachDrag(el, stem){
     const rect = stageWrap.getBoundingClientRect();
     const dx = point.clientX - startX;
     const dy = point.clientY - startY;
+    if(Math.abs(dx)+Math.abs(dy)>2) moved = true;
     const pctDx = (dx/rect.width)*100;
     const pctDy = (dy/rect.height)*100;
     stem.x = Math.max(2,Math.min(98, origXPercent + pctDx));
@@ -2524,6 +2627,7 @@ function attachDrag(el, stem){
   function pointerUp(){
     dragging=false;
     el.classList.remove('dragging');
+    if(moved) el.dataset.dragMoved='true';
     document.removeEventListener('mousemove', pointerMove);
     document.removeEventListener('mouseup', pointerUp);
     document.removeEventListener('touchmove', pointerMove);
@@ -2790,6 +2894,7 @@ function renderWrapperSelection(){
   grid.querySelectorAll('.swatch-card').forEach(card=>{
     card.addEventListener('click', ()=>{
       state.wrapperId = state.wrapperId===card.dataset.id ? null : card.dataset.id;
+      state.wrapperJustChanged = Boolean(state.wrapperId);
       renderWrapperSelection();
       renderStage();
       if(state.wrapperId) showToast('Wrapper applied 🎁');
@@ -2821,6 +2926,7 @@ function renderBowSelection(){
   grid.querySelectorAll('.swatch-card').forEach(card=>{
     card.addEventListener('click', ()=>{
       state.bowId = state.bowId===card.dataset.id ? null : card.dataset.id;
+      state.bowJustChanged = Boolean(state.bowId);
       renderBowSelection();
       renderStage();
       document.getElementById('bowSizeControl').style.display = state.bowId ? 'block' : 'none';
@@ -2852,6 +2958,7 @@ function renderCardSelection(){
   grid.querySelectorAll('.swatch-card').forEach(card=>{
     card.addEventListener('click', ()=>{
       state.cardId = state.cardId===card.dataset.id ? null : card.dataset.id;
+      state.cardJustChanged = Boolean(state.cardId);
       renderCardSelection();
       renderStage();
       if(state.cardId) showToast('Card tagged on! 💌');
@@ -3097,8 +3204,8 @@ function cloneStageInto(targetId){
     if(!f) return;
     const size = 90*(stem.scale/100);
     const el = document.createElement('div');
-    el.className = 'stage-item preview';
-    el.style.cssText = `position:absolute; left:${stem.x}%; top:${stem.y}%; width:${size}px; height:${size}px; --stage-rot:${stem.rot}deg; --preview-depth:${Math.min(42,Math.max(0,Number(stem.z)||0)*2)}px; transform:translate(-50%,-50%) rotate(var(--stage-rot)) translateZ(var(--preview-depth)); z-index:${10+stem.z};`;
+    el.className = 'stage-item preview' + (f.cat==='Leaf' ? ' is-leaf-item' : '');
+    el.style.cssText = `position:absolute; left:${stem.x}%; top:${stem.y}%; width:${size}px; height:${size}px; --stage-rot:${stem.rot}deg; --sway-delay:${((Number(stem.z)||0)%7)*0.3}s; --preview-depth:${Math.min(42,Math.max(0,Number(stem.z)||0)*2)}px; transform:translate(-50%,-50%) rotate(var(--stage-rot)) translateZ(var(--preview-depth)); z-index:${10+stem.z};`;
     const flowerVisual = document.createElement('div');
     flowerVisual.className = 'flower-visual';
     flowerVisual.innerHTML = f.svg();
@@ -3192,7 +3299,7 @@ async function saveGiftAndBuildLink(){
     uploadProgress.hidden = false;
     voiceStatus.textContent = 'Uploading your voice message… 0%';
     document.getElementById('shareSaveStatus').textContent = 'Uploading your voice message… 0%';
-    state.voiceNoteUrl = await window.firebaseUploadVoiceNote(state.voiceNoteBlob, giftId, percent=>{
+    state.voiceNoteUrl = await window.uploadVoiceNote(state.voiceNoteBlob, giftId, percent=>{
       uploadProgress.value = percent;
       voiceStatus.textContent = `Uploading your voice message… ${percent}%`;
       document.getElementById('shareSaveStatus').textContent = `Uploading your voice message… ${percent}%`;
@@ -3214,13 +3321,15 @@ async function saveGiftAndBuildLink(){
 
 function getGiftSaveErrorMessage(error){
   switch(error?.code){
+    case 'supabase/voice-upload':
+      return 'Supabase voice upload failed: ' + error.message + '. Check anonymous sign-ins, bucket MIME types and upload policy.';
     case 'auth/operation-not-allowed':
       return 'Anonymous sign-in is disabled. Enable it in Firebase Authentication > Sign-in method.';
     case 'auth/network-request-failed':
       return 'Could not reach Firebase Authentication. Check your connection and try again.';
     case 'storage/unauthorized':
     case 'permission-denied':
-      return 'Firebase rejected the save. Check the Firestore and Storage rules and confirm Anonymous Authentication is enabled.';
+      return 'Firebase rejected the save. Check Firestore rules and Anonymous Authentication.';
     case 'storage/retry-limit-exceeded':
     case 'storage/canceled':
       return 'The voice upload did not finish. Check your connection, then go back and try sharing again.';
@@ -3453,8 +3562,8 @@ function cloneStageIntoWithData(targetId, data){
     if(!f) return;
     const size = 90*(stem.scale/100);
     const el = document.createElement('div');
-    el.className = 'stage-item';
-    el.style.cssText = `position:absolute; left:${stem.x}%; top:${stem.y}%; width:${size}px; height:${size}px; --stage-rot:${stem.rot}deg; --preview-depth:${Math.min(42,Math.max(0,Number(stem.z)||0)*2)}px; transform:translate(-50%,-50%) rotate(var(--stage-rot)) translateZ(var(--preview-depth)); z-index:${10+stem.z};`;
+    el.className = 'stage-item' + (f.cat==='Leaf' ? ' is-leaf-item' : '');
+    el.style.cssText = `position:absolute; left:${stem.x}%; top:${stem.y}%; width:${size}px; height:${size}px; --stage-rot:${stem.rot}deg; --sway-delay:${((Number(stem.z)||0)%7)*0.3}s; --preview-depth:${Math.min(42,Math.max(0,Number(stem.z)||0)*2)}px; transform:translate(-50%,-50%) rotate(var(--stage-rot)) translateZ(var(--preview-depth)); z-index:${10+stem.z};`;
     el.style.setProperty('--reveal-delay', `${revealIndex++*45}ms`);
     const flowerVisual = document.createElement('div');
     flowerVisual.className = 'flower-visual';
@@ -3624,7 +3733,7 @@ document.addEventListener('DOMContentLoaded', boot);
 <script type="module">
 import { initializeApp } from "https://www.gstatic.com/firebasejs/12.0.0/firebase-app.js";
 import { getAuth, signInAnonymously } from "https://www.gstatic.com/firebasejs/12.0.0/firebase-auth.js";
-import { getStorage, ref, uploadBytesResumable, getDownloadURL } from "https://www.gstatic.com/firebasejs/12.0.0/firebase-storage.js";
+import { createClient } from "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm";
 import {
   getFirestore,
   doc,
@@ -3636,7 +3745,6 @@ const firebaseConfig = {
   apiKey: "AIzaSyCKIxXlVeGCnDVtkpsqdzu0r9rvQ0tll4k",
   authDomain: "bouquet-bb59a.firebaseapp.com",
   projectId: "bouquet-bb59a",
-  storageBucket: "bouquet-bb59a.firebasestorage.app",
   messagingSenderId: "299963492292",
   appId: "1:299963492292:web:4e516a9882d936d662e691",
   measurementId: "G-VR78VYE55B"
@@ -3645,7 +3753,19 @@ const firebaseConfig = {
 const app = initializeApp(firebaseConfig);
 const auth = getAuth(app);
 window.db = getFirestore(app);
-window.storage = getStorage(app);
+const supabase = createClient(
+  'https://gyiocfnuacmdwqzkiqwx.supabase.co',
+  'sb_publishable_LlMJESNJJSJkWoCmqA5Ayg_f9vtPAGx'
+);
+async function ensureSupabaseUser(){
+  const {data, error} = await supabase.auth.getSession();
+  if(error) throw error;
+  if(data.session?.user) return data.session.user;
+  const result = await supabase.auth.signInAnonymously();
+  if(result.error) throw result.error;
+  if(!result.data.user) throw new Error('Supabase sign-in failed');
+  return result.data.user;
+}
 let firebaseAuthPromise = null;
 window.firebaseEnsureAuth = ()=>{
   if(!firebaseAuthPromise){
@@ -3663,24 +3783,24 @@ window.firebaseEnsureAuth = ()=>{
 window.firebaseDoc = doc;
 window.firebaseSetDoc = setDoc;
 window.firebaseGetDoc = getDoc;
-window.firebaseUploadVoiceNote = async(blob, giftId, onProgress)=>{
-  const user = await window.firebaseEnsureAuth();
-  const contentType = blob.type && blob.type.startsWith('audio/') ? blob.type : 'audio/webm';
-  const voiceRef = ref(window.storage, `bouquet-voice-notes/${giftId}`);
-  const uploadTask = uploadBytesResumable(voiceRef, blob, {
-    contentType,
-    customMetadata: {ownerUid:user.uid},
-  });
-  return new Promise((resolve, reject)=>{
-    uploadTask.on('state_changed', snapshot=>{
-      const percent = snapshot.totalBytes
-        ? Math.floor(snapshot.bytesTransferred / snapshot.totalBytes * 100)
-        : 0;
-      onProgress(Math.min(100, percent));
-    }, reject, ()=>{
-      getDownloadURL(uploadTask.snapshot.ref).then(resolve, reject);
-    });
-  });
+window.uploadVoiceNote = async(blob, giftId, onProgress)=>{
+  try {
+    const user = await ensureSupabaseUser();
+    const contentType = (blob.type || 'audio/webm').split(';')[0];
+    if(!contentType.startsWith('audio/')) throw new Error('Unsupported audio format');
+    if(blob.size > 10 * 1024 * 1024) throw new Error('Recording exceeds 10 MB');
+    const extension = ({'audio/webm':'webm','audio/mp4':'m4a','audio/ogg':'ogg','audio/mpeg':'mp3','audio/wav':'wav'})[contentType] || 'audio';
+    const path = `${user.id}/${giftId}-${crypto.randomUUID()}.${extension}`;
+    onProgress(0);
+    const {error} = await supabase.storage.from('voice-notes').upload(path, blob, {contentType, upsert:false});
+    if(error) throw error;
+    const {data} = supabase.storage.from('voice-notes').getPublicUrl(path);
+    onProgress(100);
+    return data.publicUrl;
+  } catch(error) {
+    console.error('Supabase voice upload failed:', error);
+    throw Object.assign(new Error(error.message || 'Voice upload failed'), {code:'supabase/voice-upload'});
+  }
 };
 </script>
 <script type="module">
@@ -4103,7 +4223,7 @@ try{
     }
   }
 
-  function makePlant(entry,stem,index,root){
+  function makePlant(entry,stem,index,root,isSelected){
     const plant=new THREE.Group();
     plant.userData.stemUid=stem.uid;
     const isLeaf=entry.cat==='Leaf';
@@ -4111,7 +4231,7 @@ try{
     const leafColor=isLeaf?color:'#47784e';
     const x=(Number(stem.x||50)-50)*.052;
     const y=2.15-(Number(stem.y||58)/100)*2.25;
-    const depth=(Math.min(15,Number(stem.z)||index)-7)*.035;
+    const depth=(Math.min(15,Number(stem.z)||index)-7)*.035+(isSelected ? .3 : 0);
     const head=new THREE.Vector3(x,y,depth);
     const base=new THREE.Vector3(x*.16,-2.16,depth*.25);
     const stemColor=isLeaf?new THREE.Color(color).multiplyScalar(.7).getStyle():'#4f8257';
@@ -4430,7 +4550,7 @@ try{
     const items=(data.state.stems||[]).slice(0,40);
     items.forEach((stem,index)=>{
       const flower=data.flowers[stem.flowerId];
-      if(flower) makePlant(flower,stem,index,root);
+      if(flower) makePlant(flower,stem,index,root,data.state.selectedStemUid===stem.uid);
     });
     const wrapper=wrapperCatalog(data);
     if(wrapper){
@@ -4617,6 +4737,11 @@ try{
           const uid=component.userData.stemUid;
           const stem=uid && data.state.stems.find(item=>item.uid===uid);
           event.preventDefault();event.stopImmediatePropagation();
+          if(stem && data.state.selectedStemUid!==uid){
+            sceneHost.consumeCanvasClick=true;
+            data.onSelectStem?.(uid);
+            return;
+          }
           sceneHost.activeDrag={
             pointerId:event.pointerId,component,type:uid?'stem':component.userData.componentType,
             stem,stemX:stem?.x,stemY:stem?.y,startX:event.clientX,startY:event.clientY,
