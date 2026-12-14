@@ -581,7 +581,7 @@
     <!-- PANEL: ARRANGE -->
     <div class="panel" id="panel-arrange" style="display:none;">
       <h2 class="section-title">Arrange your bouquet 🎨</h2>
-      <p class="section-desc">Select a flower to bring it to the front, then drag it to reposition it. Only the selected flower moves; use the list below to select flowers hidden underneath.</p>
+      <p class="section-desc">Click and drag a flower to move just that flower. For flowers hidden by overlaps, select one from the list below to bring it forward first.</p>
       <div id="arrangeList" style="display:flex; flex-direction:column; gap:8px;"></div>
       <div class="empty-state" id="arrangeEmpty">No flowers yet — go back to step 1 and add some!</div>
     </div>
@@ -1078,6 +1078,15 @@ function makeLavenderSprig(){
   return svgWrap(`<line x1="50" y1="24" x2="50" y2="86" stroke="#6B8F71" stroke-width="2.5"/>${buds}`);
 }
 
+function makeLavenderSprigColor(color){
+  let buds='';
+  for(let i=0;i<11;i++){
+    const y=16+i*6.2, x=50+(i%2===0?-3:3);
+    buds+=`<ellipse cx="${x}" cy="${y}" rx="${6-i*.2}" ry="4.3" fill="${i%2?shade(color,.16):color}" stroke="${shade(color,-.12)}" stroke-width=".45"/>`;
+  }
+  return svgWrap(`<path d="M50 92 Q48 57 50 17" fill="none" stroke="#64845c" stroke-width="2.2"/>${buds}`);
+}
+
 /* --- Alstroemeria (freckled trumpet) --- */
 function makeAlstroemeria(color){
   const dark=shade(color,-0.2);
@@ -1215,6 +1224,16 @@ function makeBirdOfParadise(){
     <path d="M55 20 C60 25 62 32 58 36 C65 33 72 36 72 42 C72 48 65 50 58 47 C61 52 60 58 55 60" fill="#E8632B"/>
     <path d="M55 20 C58 26 58 34 54 40 C58 38 63 40 63 45" fill="#F2C230"/>
     <ellipse cx="48" cy="66" rx="10" ry="5" fill="#5b3a55"/>
+  `);
+}
+
+function makeBirdOfParadiseGold(){
+  return svgWrap(`
+    <path d="M31 80 C28 57 39 29 59 20" fill="none" stroke="#3f7045" stroke-width="5" stroke-linecap="round"/>
+    <path d="M57 21 C68 24 76 33 73 42 C80 38 87 42 86 49 C84 57 75 58 68 53 C70 61 66 68 59 69 C55 56 52 38 57 21Z" fill="#E4B832"/>
+    <path d="M59 25 C63 34 63 45 58 55 C64 49 69 49 73 54 C70 62 65 67 59 69" fill="#735080"/>
+    <path d="M59 23 Q67 31 71 42" fill="none" stroke="#f6db75" stroke-width="2"/>
+    <ellipse cx="48" cy="73" rx="11" ry="5" fill="#5b3a55"/>
   `);
 }
 
@@ -1379,6 +1398,99 @@ function makeWildflower6(color, discColor='#F2C230'){
   return svgWrap(`${petals}<circle cx="50" cy="50" r="8" fill="${discColor}"/>`);
 }
 
+function makeCherryBlossom(color){
+  const light=shade(color,.24), dark=shade(color,-.16);
+  let petals='';
+  for(let i=0;i<5;i++){
+    const angle=i*72;
+    petals+=`<g transform="rotate(${angle} 50 50)">
+      <path d="M50 52 C37 45 34 31 39 22 Q50 13 61 22 C66 31 63 45 50 52Z" fill="${i%2?color:light}" stroke="${dark}" stroke-width=".7"/>
+      <path d="M50 49 Q50 36 50 23" fill="none" stroke="${shade(color,-.08)}" stroke-width=".7" opacity=".55"/>
+    </g>`;
+  }
+  let stamens='';
+  for(let i=0;i<9;i++){
+    const angle=i*Math.PI*2/9, x=50+Math.cos(angle)*9, y=50+Math.sin(angle)*9;
+    stamens+=`<path d="M50 50 L${x} ${y}" stroke="#c79245" stroke-width=".8"/><circle cx="${x}" cy="${y}" r="1.5" fill="#e4bd5b"/>`;
+  }
+  return svgWrap(`${petals}${stamens}<circle cx="50" cy="50" r="4" fill="#d5a548"/>`);
+}
+
+function makeBluebell(color){
+  const light=shade(color,.2), dark=shade(color,-.18);
+  let bells='';
+  for(let i=0;i<5;i++){
+    const x=25+i*12, y=25+Math.abs(2-i)*5, tilt=(i-2)*8;
+    bells+=`<g transform="rotate(${tilt} ${x} ${y})">
+      <path d="M${x} ${y-15} C${x-8} ${y-13} ${x-9} ${y-3} ${x-8} ${y+3} Q${x} ${y+12} ${x+8} ${y+3} C${x+9} ${y-3} ${x+8} ${y-13} ${x} ${y-15}Z" fill="${color}" stroke="${dark}" stroke-width=".8"/>
+      <path d="M${x-5} ${y+1} Q${x} ${y+8} ${x+5} ${y+1}" fill="none" stroke="${light}" stroke-width="1.2"/>
+      <path d="M${x} 88 Q${x-3} 55 ${x} ${y-15}" fill="none" stroke="#54805a" stroke-width="1.5"/>
+      <circle cx="${x}" cy="${y+1}" r="1.1" fill="${light}"/>
+    </g>`;
+  }
+  return svgWrap(`<path d="M50 90 Q31 78 22 96 M50 90 Q67 76 80 96" fill="none" stroke="#638c5f" stroke-width="2.5"/>${bells}`);
+}
+
+function makeLilac(color){
+  const centers=[[50,22],[38,34],[51,35],[64,34],[29,48],[42,49],[56,49],[70,48],[36,64],[50,63],[64,63],[50,78]];
+  let florets='';
+  centers.forEach(([cx,cy],index)=>{
+    for(let i=0;i<4;i++){
+      const angle=(i/4)*Math.PI*2+index*.17;
+      const x=cx+Math.cos(angle)*3.2, y=cy+Math.sin(angle)*3.2;
+      florets+=`<ellipse cx="${x}" cy="${y}" rx="3.1" ry="4.3" transform="rotate(${i*90+index*11} ${x} ${y})" fill="${i%2?shade(color,.1):color}" stroke="${shade(color,-.13)}" stroke-width=".45"/>`;
+    }
+    florets+=`<circle cx="${cx}" cy="${cy}" r="1.6" fill="#e6c86b"/>`;
+  });
+  return svgWrap(`<path d="M50 96 Q46 75 50 22" fill="none" stroke="#66825a" stroke-width="2"/>${florets}`);
+}
+
+function makeLotus(color){
+  const light=shade(color,.19), dark=shade(color,-.16);
+  let petals='';
+  for(let layer=0;layer<3;layer++){
+    const count=layer===0?10:8, length=layer===0?39:layer===1?32:24;
+    const width=layer===0?13:layer===1?12:10;
+    for(let i=0;i<count;i++){
+      const angle=(i/count)*360+layer*22;
+      petals+=`<g transform="rotate(${angle} 50 54)">
+        <path d="M50 57 C${50-width} 47 ${50-width+1} ${78-length} 50 ${78-length} C${50+width-1} ${78-length} ${50+width} 47 50 57Z" fill="${(i+layer)%3===0?light:color}" stroke="${dark}" stroke-width=".6"/>
+      </g>`;
+    }
+  }
+  let seeds='';
+  for(let i=0;i<9;i++){
+    const angle=i*2.399, r=4+Math.sqrt(i)*2.1, x=50+Math.cos(angle)*r, y=53+Math.sin(angle)*r;
+    seeds+=`<circle cx="${x}" cy="${y}" r="1.5" fill="${i%2?'#9c7332':'#c39745'}"/>`;
+  }
+  return svgWrap(`${petals}<ellipse cx="50" cy="53" rx="12" ry="9" fill="#d3a64b" stroke="#a77c37" stroke-width=".8"/>${seeds}`);
+}
+
+function makeLilyOfTheValley(color){
+  const light=shade(color,.18), dark=shade(color,-.13);
+  let bells='';
+  for(let i=0;i<6;i++){
+    const x=28+i*9, y=31+Math.abs(2.5-i)*5;
+    bells+=`<path d="M50 90 Q${x-7} 65 ${x} ${y-9}" fill="none" stroke="#5d8259" stroke-width="1.2"/>
+      <path d="M${x} ${y-10} C${x-7} ${y-7} ${x-8} ${y+1} ${x-5} ${y+6} Q${x} ${y+12} ${x+5} ${y+6} C${x+8} ${y+1} ${x+7} ${y-7} ${x} ${y-10}Z" fill="${i%2?color:light}" stroke="${dark}" stroke-width=".7"/>
+      <path d="M${x-4} ${y+3} Q${x} ${y+9} ${x+4} ${y+3}" fill="none" stroke="${light}" stroke-width="1"/>`;
+  }
+  return svgWrap(`<path d="M50 92 C31 83 23 62 29 44 C39 49 47 61 50 76 C53 61 62 49 72 44 C78 62 69 83 50 92Z" fill="#6f955f" stroke="#4f754d" stroke-width="1.2"/><path d="M50 91 Q49 54 50 24" fill="none" stroke="#557b52" stroke-width="2"/>${bells}`);
+}
+
+function makeBabyBreathTint(color){
+  let blooms='';
+  for(let i=0;i<11;i++){
+    const x=22+(i*29%58), y=22+(i*37%55);
+    for(let petal=0;petal<4;petal++){
+      const angle=petal*Math.PI/2+i*.13, px=x+Math.cos(angle)*2.5, py=y+Math.sin(angle)*2.5;
+      blooms+=`<ellipse cx="${px}" cy="${py}" rx="2.1" ry="3" transform="rotate(${petal*90} ${px} ${py})" fill="${petal%2?shade(color,.12):color}"/>`;
+    }
+    blooms+=`<circle cx="${x}" cy="${y}" r="1.2" fill="#dfc67b"/>`;
+  }
+  return svgWrap(`<path d="M48 92 Q44 67 50 46 M48 78 Q33 66 23 48 M49 71 Q64 57 77 42 M48 62 Q38 45 38 29 M50 54 Q62 39 63 23" fill="none" stroke="#698a5b" stroke-width="1.4"/>${blooms}`);
+}
+
 /* --- Leaves --- */
 function makeLeaf(color='#5B8A5F', variant='simple'){
   if(variant==='fern'){
@@ -1466,7 +1578,7 @@ function makeLeaf(color='#5B8A5F', variant='simple'){
 }
 
 /* ---------------------------------------------------------------------
-   2. FLOWER CATALOG — 50+ entries with color variants
+   2. FLOWER CATALOG — 190+ entries with color variants
 --------------------------------------------------------------------- */
 const FLOWER_CATALOG = [
   // Roses (6 colors)
@@ -1630,6 +1742,55 @@ const FLOWER_CATALOG = [
   {id:'iris_white', name:'White Iris', cat:'Iris', svg:()=>makeIris('#F7F3EC','#E8DDF0')},
   {id:'amaryllis_white', name:'White Amaryllis', cat:'Other', svg:()=>makeAmaryllis('#F7F3EC')},
   {id:'calla_pink', name:'Pink Calla Lily', cat:'Lily', svg:()=>makeCallaLily('#E8A6C1')},
+
+  // New premium varieties (47 additions)
+  {id:'cherry_blossom_pink', name:'Pink Cherry Blossom', cat:'Other', svg:()=>makeCherryBlossom('#EFA9BA')},
+  {id:'cherry_blossom_white', name:'White Cherry Blossom', cat:'Other', svg:()=>makeCherryBlossom('#FBF8F2')},
+  {id:'bluebell_english', name:'English Bluebell', cat:'Other', svg:()=>makeBluebell('#6478BD')},
+  {id:'bluebell_white', name:'White Bluebell', cat:'Other', svg:()=>makeBluebell('#F7F3EC')},
+  {id:'lilac_french', name:'French Lilac', cat:'Other', svg:()=>makeLilac('#A984BE')},
+  {id:'lilac_white', name:'White Lilac', cat:'Other', svg:()=>makeLilac('#F7F3EC')},
+  {id:'lotus_pink', name:'Pink Lotus', cat:'Other', svg:()=>makeLotus('#E68CA7')},
+  {id:'lotus_white', name:'White Lotus', cat:'Other', svg:()=>makeLotus('#FBF8F2')},
+  {id:'lilyvalley_white', name:'White Lily of the Valley', cat:'Other', svg:()=>makeLilyOfTheValley('#FBF8F2')},
+  {id:'lilyvalley_pink', name:'Pink Lily of the Valley', cat:'Other', svg:()=>makeLilyOfTheValley('#E8A6C1')},
+  {id:'gardenrose_apricot', name:'Apricot Garden Rose', cat:'Rose', svg:()=>makeRose('#E99A72')},
+  {id:'gardenrose_cream', name:'Cream Garden Rose', cat:'Rose', svg:()=>makeRose('#F6EBDD')},
+  {id:'gardenrose_raspberry', name:'Raspberry Garden Rose', cat:'Rose', svg:()=>makeRose('#A83255')},
+  {id:'peony_coral_charm', name:'Coral Charm Peony', cat:'Peony', svg:()=>makePeony('#F28B78')},
+  {id:'peony_red_charm', name:'Red Charm Peony', cat:'Peony', svg:()=>makePeony('#B92D4A')},
+  {id:'hydrangea_antique_green', name:'Antique Green Hydrangea', cat:'Hydrangea', svg:()=>makeHydrangea('#9EAA83')},
+  {id:'hydrangea_deep_purple', name:'Deep Purple Hydrangea', cat:'Hydrangea', svg:()=>makeHydrangea('#72518F')},
+  {id:'dahlia_cafe_au_lait', name:'Cafe au Lait Dahlia', cat:'Dahlia', svg:()=>makeDahlia('#D5B49C')},
+  {id:'dahlia_copper_sunset', name:'Copper Sunset Dahlia', cat:'Dahlia', svg:()=>makeDahlia('#C96A4B')},
+  {id:'ranun_buttercream', name:'Buttercream Ranunculus', cat:'Ranunculus', svg:()=>makeRanunculus('#F4DFAB')},
+  {id:'ranun_salmon', name:'Salmon Ranunculus', cat:'Ranunculus', svg:()=>makeRanunculus('#E88372')},
+  {id:'orchid_phalaenopsis_blush', name:'Blush Phalaenopsis Orchid', cat:'Orchid', svg:()=>makeOrchid('#E9A3B5','#E7BF75')},
+  {id:'orchid_cattleya_lavender', name:'Lavender Cattleya Orchid', cat:'Orchid', svg:()=>makeOrchid('#9878B8','#E6C16D')},
+  {id:'calla_burgundy', name:'Burgundy Calla Lily', cat:'Lily', svg:()=>makeCallaLily('#722B43')},
+  {id:'calla_golden', name:'Golden Calla Lily', cat:'Lily', svg:()=>makeCallaLily('#D8A842')},
+  {id:'tulip_parrot_flame', name:'Parrot Flame Tulip', cat:'Tulip', svg:()=>makeTulip('#E56A4E')},
+  {id:'tulip_double_pink', name:'Double Pink Tulip', cat:'Tulip', svg:()=>makeTulip('#D981A0')},
+  {id:'sunflower_lemon_queen', name:'Lemon Queen Sunflower', cat:'Sunflower', svg:()=>makeSunflower('#E9D76A','#594323')},
+  {id:'sunflower_velvet_queen', name:'Velvet Queen Sunflower', cat:'Sunflower', svg:()=>makeSunflower('#9F4438','#38251c')},
+  {id:'camellia_japonica_white', name:'White Japonica Camellia', cat:'Other', svg:()=>makeCamellia('#FBF7EC')},
+  {id:'camellia_red_emperor', name:'Red Emperor Camellia', cat:'Other', svg:()=>makeCamellia('#A92F43')},
+  {id:'carn_raspberry_swirl', name:'Raspberry Swirl Carnation', cat:'Carnation', svg:()=>makeCarnation('#C84D70')},
+  {id:'carn_moonlight', name:'Moonlight White Carnation', cat:'Carnation', svg:()=>makeCarnation('#FBF8F1')},
+  {id:'anemone_blue_poppy', name:'Blue Poppy Anemone', cat:'Anemone', svg:()=>makeAnemone('#557DB7')},
+  {id:'anemone_blush', name:'Blush Anemone', cat:'Anemone', svg:()=>makeAnemone('#E7A0AF')},
+  {id:'lavender_hidcote', name:'Hidcote Blue Lavender', cat:'Other', svg:()=>makeLavenderSprigColor('#62538D')},
+  {id:'lavender_white_grosso', name:'White Grosso Lavender', cat:'Other', svg:()=>makeLavenderSprigColor('#F4F0E7')},
+  {id:'daisy_shasta_cream', name:'Cream Shasta Daisy', cat:'Daisy', svg:()=>makeDaisy('#F6F0DF')},
+  {id:'daisy_blue_marguerite', name:'Blue Marguerite Daisy', cat:'Daisy', svg:()=>makeDaisy('#6C83BD')},
+  {id:'magnolia_star_white', name:'White Star Magnolia', cat:'Other', svg:()=>makeMagnolia('#FBF8F2')},
+  {id:'iris_copper_queen', name:'Copper Queen Iris', cat:'Iris', svg:()=>makeIris('#B56B4E','#E9BF71')},
+  {id:'poppy_california_gold', name:'California Gold Poppy', cat:'Poppy', svg:()=>makeIcelandPoppy('#E9A13A')},
+  {id:'hibiscus_coral_charm', name:'Coral Charm Hibiscus', cat:'Other', svg:()=>makeHibiscus('#E96C61')},
+  {id:'sweetpea_lilac_dawn', name:'Lilac Dawn Sweet Pea', cat:'Other', svg:()=>makeSweetPea('#B998C7')},
+  {id:'freesia_apricot', name:'Apricot Freesia', cat:'Other', svg:()=>makeFreesia('#E9A276')},
+  {id:'babysbreath_blush', name:"Blush Baby's Breath", cat:'Other', svg:()=>makeBabyBreathTint('#E8A6C1')},
+  {id:'birdofparadise_gold', name:"Mandela's Gold Bird of Paradise", cat:'Other', svg:()=>makeBirdOfParadiseGold()},
 
   // Leaves (separate small section, still added to bouquet like flowers)
   {id:'leaf_simple', name:'Green Leaf', cat:'Leaf', svg:()=>makeLeaf('#5B8A5F','simple')},
@@ -2352,7 +2513,7 @@ function renderStage(){
       }
       // Don't select filler leaves
       if(stem.isFiller) return;
-      state.selectedStemUid = (state.selectedStemUid===stem.uid) ? null : stem.uid;
+      state.selectedStemUid = stem.uid;
       state.selectedWrapper = false;
       renderStage();
       renderArrangeList();
@@ -2591,11 +2752,14 @@ function attachDrag(el, stem){
   const stageWrap = document.querySelector('.bouquet-stage-wrap');
 
   function pointerDown(e){
-    // Only the selected flower is draggable; controls have their own gestures.
-    if(stem.isFiller || state.selectedStemUid!==stem.uid || e.target.closest('.item-controls, .resize-handle')) return;
+    // Controls have their own gestures; dragging a flower selects and moves it.
+    if(stem.isFiller || e.target.closest('.item-controls, .resize-handle')) return;
     e.preventDefault();
+    state.selectedStemUid=stem.uid;
+    state.selectedWrapper=false;
     dragging = true;
     moved = false;
+    el.classList.add('selected');
     el.classList.add('dragging');
     const point = e.touches ? e.touches[0] : e;
     startX = point.clientX; startY = point.clientY;
@@ -2635,6 +2799,7 @@ function attachDrag(el, stem){
     // full re-render on release so control positions, z-order, and the
     // arrange list all catch up with the new spot.
     renderStage();
+    renderArrangeList();
   }
   el.addEventListener('mousedown', pointerDown);
   el.addEventListener('touchstart', pointerDown, {passive:false});
@@ -2840,7 +3005,7 @@ function renderArrangeList(){
   if(state.stems.length===0){ wrap.innerHTML=''; emptyEl.style.display='block'; return; }
   emptyEl.style.display='none';
   const sorted = [...state.stems].sort((a,b)=>b.z-a.z);
-  wrap.innerHTML = `<p style="font-size:12.5px; color:#9a8891; margin:0 0 10px;">Tap a flower below to select it, then use the buttons to arrange it — or select it and drag it directly on the picture above.</p>` +
+  wrap.innerHTML = `<p style="font-size:12.5px; color:#9a8891; margin:0 0 10px;">Drag a flower on the picture to move only that flower. If an overlap hides one, tap it here to bring it forward; use the buttons to adjust it.</p>` +
     sorted.map(stem=>{
     const f = FLOWER_BY_ID[stem.flowerId];
     const sel = state.selectedStemUid===stem.uid;
@@ -3685,7 +3850,7 @@ async function boot(){
     bows:BOW_CATALOG,
     cards:CARD_CATALOG,
     onSelectStem(uid){
-      state.selectedStemUid=state.selectedStemUid===uid?null:uid;
+      state.selectedStemUid=uid;
       state.selectedWrapper=false;
       renderStage();
       renderArrangeList();
@@ -3870,6 +4035,14 @@ try{
       ranun_coral:'#F2896B',hydrangea_blue:'#7FA6D6',iris_blue:'#3E6FA8',
       delphinium_blue:'#5A87C7',wildflower_blue:'#6B9BD6',wildflower_coral:'#F2896B',
       gardenia_cream:'#FBF8F2',
+      cherry_blossom_pink:'#EFA9BA',cherry_blossom_white:'#FBF8F2',
+      lotus_pink:'#E68CA7',lotus_white:'#FBF8F2',
+      lilyvalley_white:'#FBF8F2',lilyvalley_pink:'#E8A6C1',
+      gardenrose_cream:'#F6EBDD',hydrangea_deep_purple:'#72518F',
+      orchid_phalaenopsis_blush:'#E9A3B5',orchid_cattleya_lavender:'#9878B8',
+      tulip_double_pink:'#D981A0',camellia_japonica_white:'#FBF7EC',
+      anemone_blush:'#E7A0AF',daisy_shasta_cream:'#F6F0DF',
+      magnolia_star_white:'#FBF8F2',babysbreath_blush:'#E8A6C1',
     };
     if(variantColors[entry.id]) return variantColors[entry.id];
     const colorByVariant={
@@ -3894,6 +4067,12 @@ try{
   function baseFlowerProfile(entry){
     const name = entry.name.toLowerCase();
     if(entry.cat==='Leaf') return {leaf:true};
+    if(entry.id==='birdofparadise_gold') return {rings:[[3,.78,.14,.12],[2,.62,.11,.08]],center:'#735080',stamens:true};
+    if(name.includes('cherry blossom')) return {rings:[[5,.4,.25,.06]],center:'#e2b45a',stamens:true};
+    if(name.includes('bluebell')) return {rings:[[6,.38,.16,.3],[5,.3,.13,.34]],center:'#e5c46b'};
+    if(name.includes('lily of the valley')) return {rings:[[5,.27,.15,.34]],center:'#e7d28b'};
+    if(name.includes('lilac')) return {rings:[[4,.2,.08,.08]],center:'#ebd184'};
+    if(name.includes('lotus')) return {rings:[[14,.64,.2,.16],[12,.52,.18,.18],[9,.38,.15,.2]],center:'#c99a45',seeds:true};
     if(name.includes('sunflower')) return {rings:[[28,.62,.24,.05],[22,.45,.2,.08]],center:'#694322',seeds:true};
     if(name.includes('tulip')) return {rings:[[6,.52,.23,.2],[3,.4,.18,.27]],center:'#dda24c',cup:true};
     if(name.includes('lily') || name.includes('amaryllis') || name.includes('iris')) return {rings:[[6,.64,.19,.04],[3,.48,.16,.1]],center:'#e4ae43',stamens:true};
@@ -3915,6 +4094,9 @@ try{
     const name=entry.name.toLowerCase();
     profile.shape=name.includes('carnation') || name.includes('chrysanthemum') ? 'ruffled'
       : name.includes('sunflower') || name.includes('daisy') || name.includes('gerbera') ? 'narrow'
+      : entry.id==='birdofparadise_gold' ? 'bird'
+      : name.includes('bluebell') || name.includes('lily of the valley') ? 'bell'
+      : name.includes('lotus') ? 'lotus'
       : name.includes('tulip') || name.includes('rose') || name.includes('peony') ? 'cupped'
       : name.includes('lily') || name.includes('iris') || name.includes('dahlia') ? 'pointed'
       : name.includes('orchid') || name.includes('magnolia') || name.includes('hibiscus') ? 'orchid'
@@ -3938,6 +4120,9 @@ try{
         const baseWidth=Math.pow(Math.sin(Math.PI*Math.pow(t,.9)),.58);
         const profileScale=shape==='narrow' ? .74+.26*(1-t)
           : shape==='pointed' ? 1.12-.34*t
+          : shape==='bird' ? 1.16-.48*t
+          : shape==='bell' ? .62+.72*t
+          : shape==='lotus' ? 1.12-.28*t
           : shape==='ruffled' ? 1+.11*Math.sin(t*31)*t
           : shape==='orchid' ? .92+.13*Math.sin(t*Math.PI)
           : shape==='calla' ? .82+.28*t
@@ -4223,6 +4408,20 @@ try{
     }
   }
 
+  function addMiniatureBloom(plant,entry,color,position,seed,scale,tiltX=0,tiltZ=0){
+    const bloom=new THREE.Group();
+    bloom.position.copy(position);
+    bloom.rotation.set(tiltX,Math.sin(seed*1.7)*.08,tiltZ);
+    bloom.scale.setScalar(.001);
+    const delay=Math.max(0,seed-1)*28;
+    bloom.userData.bloomHead=true;
+    bloom.userData.bloomScale=scale;
+    bloom.userData.grow={start:performance.now()+delay,target:scale,duration:760};
+    bloom.userData.bloomPulse={baseScale:scale,phase:seed*1.13,amount:.012,speed:.0011};
+    makeFlowerHead(entry,color,bloom,seed);
+    plant.add(bloom);
+  }
+
   function makePlant(entry,stem,index,root,isSelected){
     const plant=new THREE.Group();
     plant.userData.stemUid=stem.uid;
@@ -4243,17 +4442,59 @@ try{
     ],isLeaf ? .018 : .026,getStemMaterial(stemColor),22));
     addNaturalLeaves(plant,base,head,leafColor,index+1,isLeaf);
     if(!isLeaf){
-      const bloom=new THREE.Group();
-      bloom.position.copy(head);
-      bloom.scale.setScalar(.001);
-      bloom.userData.bloomHead=true;
-      bloom.userData.bloomScale=Math.max(.4,Math.min(2.2,(Number(stem.scale)||100)/100));
-      bloom.userData.bloomDelay=index*35;
-      bloom.userData.grow={start:performance.now()+bloom.userData.bloomDelay,target:bloom.userData.bloomScale,duration:760};
-      bloom.userData.bloomPulse={baseScale:bloom.userData.bloomScale,phase:(index+1)*1.13,amount:.012,speed:.0011};
-      bloom.rotation.set(.08+Math.sin(index*4.2)*.15,Math.sin(index*7.1)*.18,(Number(stem.rot)||0)*Math.PI/180);
-      makeFlowerHead(entry,color,bloom,index+1);
-      plant.add(bloom);
+      const flowerId=stem.flowerId;
+      if(flowerId.startsWith('bluebell_')){
+        for(let i=0;i<6;i++){
+          const t=i/5, side=i%2===0?-1:1;
+          const position=head.clone().add(new THREE.Vector3(side*(.06+t*.16),-.04-t*.08,Math.cos(i*1.4)*.06));
+          const branchStart=head.clone().add(new THREE.Vector3(0,.08,0));
+          plant.add(tube([branchStart,position.clone().add(new THREE.Vector3(0,.08,0))],.006,getStemMaterial(stemColor),8));
+          addMiniatureBloom(plant,entry,color,position,index+i+1,.26,.7,side*.35);
+        }
+      }else if(flowerId.startsWith('lilac_')){
+        const offsets=[
+          [-.13,.14,0],[-.04,.2,.04],[.06,.18,-.03],[.14,.11,.02],
+          [-.18,.03,.04],[-.08,.06,-.04],[.03,.07,.05],[.13,.02,-.02],
+          [-.13,-.07,-.03],[-.02,-.08,.04],[.09,-.07,-.02],[0,-.16,0],
+        ];
+        offsets.forEach(([ox,oy,oz],i)=>{
+          const position=head.clone().add(new THREE.Vector3(ox,oy,oz));
+          plant.add(tube([head.clone(),position],.0045,getStemMaterial(stemColor),6));
+          addMiniatureBloom(plant,entry,color,position,index+i+1,.22);
+        });
+      }else if(flowerId.startsWith('lilyvalley_')){
+        for(let i=0;i<7;i++){
+          const t=i/6, side=i===0?0:(i%2===0?1:-1);
+          const position=head.clone().add(new THREE.Vector3(side*(.04+t*.15),-.05-t*.13,Math.cos(i*1.3)*.035));
+          plant.add(tube([head.clone().add(new THREE.Vector3(0,.08,0)),position.clone().add(new THREE.Vector3(0,.07,0))],.005,getStemMaterial(stemColor),7));
+          addMiniatureBloom(plant,entry,color,position,index+i+1,.24,1.05,side*.42);
+        }
+      }else if(flowerId==='lavender_hidcote' || flowerId==='lavender_white_grosso'){
+        for(let i=0;i<11;i++){
+          const t=i/10, position=head.clone().add(new THREE.Vector3(Math.sin(i*2.1)*.035,.16-t*.34,Math.cos(i*1.7)*.025));
+          plant.add(tube([head.clone().add(new THREE.Vector3(0,.12,0)),position],.0045,getStemMaterial(stemColor),6));
+          addMiniatureBloom(plant,entry,color,position,index+i+1,.14);
+        }
+      }else if(flowerId==='babysbreath_blush'){
+        for(let i=0;i<13;i++){
+          const angle=i*2.399, radius=.07+Math.sqrt(i/12)*.17;
+          const position=head.clone().add(new THREE.Vector3(Math.cos(angle)*radius,.16-Math.sqrt(i/12)*.3,Math.sin(angle)*.1));
+          plant.add(tube([head.clone(),position],.0035,getStemMaterial(stemColor),6));
+          addMiniatureBloom(plant,entry,color,position,index+i+1,.105);
+        }
+      }else{
+        const bloom=new THREE.Group();
+        bloom.position.copy(head);
+        bloom.scale.setScalar(.001);
+        bloom.userData.bloomHead=true;
+        bloom.userData.bloomScale=Math.max(.4,Math.min(2.2,(Number(stem.scale)||100)/100));
+        bloom.userData.bloomDelay=index*35;
+        bloom.userData.grow={start:performance.now()+bloom.userData.bloomDelay,target:bloom.userData.bloomScale,duration:760};
+        bloom.userData.bloomPulse={baseScale:bloom.userData.bloomScale,phase:(index+1)*1.13,amount:.012,speed:.0011};
+        bloom.rotation.set(.08+Math.sin(index*4.2)*.15,Math.sin(index*7.1)*.18,(Number(stem.rot)||0)*Math.PI/180);
+        makeFlowerHead(entry,color,bloom,index+1);
+        plant.add(bloom);
+      }
     }
     if(entry.modelUrl){
       gltfLoader.load(entry.modelUrl,gltf=>{
@@ -4737,10 +4978,9 @@ try{
           const uid=component.userData.stemUid;
           const stem=uid && data.state.stems.find(item=>item.uid===uid);
           event.preventDefault();event.stopImmediatePropagation();
-          if(stem && data.state.selectedStemUid!==uid){
-            sceneHost.consumeCanvasClick=true;
-            data.onSelectStem?.(uid);
-            return;
+          if(stem){
+            data.state.selectedStemUid=uid;
+            data.state.selectedWrapper=false;
           }
           sceneHost.activeDrag={
             pointerId:event.pointerId,component,type:uid?'stem':component.userData.componentType,
